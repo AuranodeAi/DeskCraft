@@ -1,0 +1,6 @@
+{
+  "name": "BudgetWise",
+  "description": "Personal budget, task and investment manager with offline Room database, monthly expense sheets, and custom reminders.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
