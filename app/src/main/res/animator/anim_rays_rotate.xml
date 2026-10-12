@@ -1,10 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <objectAnimator xmlns:android="http://schemas.android.com/apk/res/android"
-    android:duration="6000"
+    android:duration="800"
     android:propertyName="rotation"
     android:valueFrom="0"
-    android:valueTo="360"
+    android:valueTo="90"
     android:valueType="floatType"
-    android:interpolator="@android:anim/linear_interpolator"
-    android:repeatCount="infinite"
-    android:repeatMode="restart" />
+    android:interpolator="@android:anim/decelerate_interpolator" />

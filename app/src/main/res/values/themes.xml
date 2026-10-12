@@ -4,7 +4,8 @@
         <!-- Official Android 12+ Animated Splash Screen App Icon -->
         <item name="android:windowSplashScreenAnimatedIcon">@drawable/ic_launcher_animated</item>
         <item name="android:windowSplashScreenBackground">@color/navy_dark</item>
-        <item name="android:windowSplashScreenAnimationDuration">1200</item>
+        <item name="android:windowSplashScreenIconBackgroundColor">@color/navy_dark</item>
+        <item name="android:windowSplashScreenAnimationDuration">800</item>
         <item name="android:windowBackground">@color/navy_dark</item>
     </style>
 </resources>
