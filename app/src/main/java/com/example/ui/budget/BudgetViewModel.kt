@@ -24,6 +24,15 @@ class BudgetViewModel(private val repository: BudgetWiseRepository) : ViewModel(
     val currencySymbol: StateFlow<String> = repository.currencySymbol
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), "₹")
 
+    val isAuthenticated: StateFlow<Boolean> = repository.isAuthenticated
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), false)
+
+    fun setAuthenticated(isAuth: Boolean) {
+        viewModelScope.launch {
+            repository.setAuthenticated(isAuth)
+        }
+    }
+
     val allSheets: StateFlow<List<MonthSheet>> = repository.allMonthSheets
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
 
@@ -45,6 +54,20 @@ class BudgetViewModel(private val repository: BudgetWiseRepository) : ViewModel(
 
     val masterTemplates: StateFlow<List<DefaultTemplateItem>> = repository.allTemplateItems
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
+
+    val spendingTrends: StateFlow<List<MonthlySpendingTrendPoint>> = combine(allSheets, repository.allExpenses) { sheets, expenses ->
+        sheets.sortedWith(compareBy({ it.year }, { it.month })).takeLast(6).map { sheet ->
+            val spent = expenses.filter { it.sheetId == sheet.id }.sumOf { it.amount }
+            val short = sheet.name.split(" ").firstOrNull()?.take(3) ?: sheet.name
+            MonthlySpendingTrendPoint(
+                sheetId = sheet.id,
+                monthName = sheet.name,
+                shortName = short,
+                totalSpent = spent,
+                targetBudget = sheet.targetBudget
+            )
+        }
+    }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
 
     fun selectSheet(sheetId: Long) {
         _selectedSheetId.value = sheetId
@@ -143,3 +166,12 @@ class BudgetViewModel(private val repository: BudgetWiseRepository) : ViewModel(
             }
     }
 }
+
+data class MonthlySpendingTrendPoint(
+    val sheetId: Long,
+    val monthName: String,
+    val shortName: String,
+    val totalSpent: Double,
+    val targetBudget: Double
+)
+

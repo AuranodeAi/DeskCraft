@@ -22,6 +22,6 @@ dependencyResolutionManagement {
   }
 }
 
-rootProject.name = "BudgetWise"
+rootProject.name = "NexDay"
 
 include(":app")

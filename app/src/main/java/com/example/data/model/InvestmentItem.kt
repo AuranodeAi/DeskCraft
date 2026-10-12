@@ -14,5 +14,10 @@ data class InvestmentItem(
     val dueDate: String, // e.g. "2027-01-15"
     val dueTimestamp: Long, // in millis
     val status: String = "Active", // "Active", "Due Soon", "Matured"
+    val investmentType: String = "Mutual Fund", // e.g. "Mutual Fund", "Fixed Deposit", "Stocks", "Gold", "Bonds", "Real Estate"
+    val platform: String = "", // e.g. "Zerodha", "Groww", "HDFC Bank", "SBI"
+    val accountOrFolioNumber: String = "", // Account / Folio number
+    val nomineeName: String = "", // Nominee name
+    val notes: String = "", // Additional notes
     val createdAt: Long = System.currentTimeMillis()
 )

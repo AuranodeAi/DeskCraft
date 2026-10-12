@@ -7,12 +7,14 @@ import androidx.room.RoomDatabase
 import androidx.sqlite.db.SupportSQLiteDatabase
 import com.example.data.dao.BudgetDao
 import com.example.data.dao.InvestmentDao
+import com.example.data.dao.PnrDao
 import com.example.data.dao.SettingsDao
 import com.example.data.dao.TaskDao
 import com.example.data.model.DefaultTemplateItem
 import com.example.data.model.ExpenseItem
 import com.example.data.model.InvestmentItem
 import com.example.data.model.MonthSheet
+import com.example.data.model.PnrRecord
 import com.example.data.model.TaskItem
 import com.example.data.model.UserSetting
 import kotlinx.coroutines.CoroutineScope
@@ -26,9 +28,10 @@ import kotlinx.coroutines.launch
         DefaultTemplateItem::class,
         TaskItem::class,
         InvestmentItem::class,
-        UserSetting::class
+        UserSetting::class,
+        PnrRecord::class
     ],
-    version = 1,
+    version = 3,
     exportSchema = false
 )
 abstract class AppDatabase : RoomDatabase() {
@@ -36,6 +39,7 @@ abstract class AppDatabase : RoomDatabase() {
     abstract fun taskDao(): TaskDao
     abstract fun investmentDao(): InvestmentDao
     abstract fun settingsDao(): SettingsDao
+    abstract fun pnrDao(): PnrDao
 
     companion object {
         @Volatile
@@ -102,7 +106,30 @@ abstract class AppDatabase : RoomDatabase() {
             )
             budgetDao.insertTemplateItems(templates)
 
-            // Seed Initial Month Sheet: "October 2026"
+            // Seed Previous Months for Trend Analysis
+            val augSheetId = budgetDao.insertMonthSheet(
+                MonthSheet(name = "August 2026", year = 2026, month = 8, targetBudget = 160000.0)
+            )
+            budgetDao.insertExpenses(listOf(
+                ExpenseItem(sheetId = augSheetId, name = "RENT (UPI)", category = "Housing", amount = 17000.0, isPaid = true),
+                ExpenseItem(sheetId = augSheetId, name = "Grocery", category = "Food", amount = 14500.0, isPaid = true),
+                ExpenseItem(sheetId = augSheetId, name = "Bills & Loans", category = "Bills", amount = 22000.0, isPaid = true),
+                ExpenseItem(sheetId = augSheetId, name = "Investments & SIP", category = "Savings", amount = 30000.0, isPaid = true),
+                ExpenseItem(sheetId = augSheetId, name = "Lifestyle & Dining", category = "Lifestyle", amount = 12500.0, isPaid = true)
+            ))
+
+            val sepSheetId = budgetDao.insertMonthSheet(
+                MonthSheet(name = "September 2026", year = 2026, month = 9, targetBudget = 175000.0)
+            )
+            budgetDao.insertExpenses(listOf(
+                ExpenseItem(sheetId = sepSheetId, name = "RENT (UPI)", category = "Housing", amount = 17000.0, isPaid = true),
+                ExpenseItem(sheetId = sepSheetId, name = "Grocery", category = "Food", amount = 15800.0, isPaid = true),
+                ExpenseItem(sheetId = sepSheetId, name = "Bills & Loans", category = "Bills", amount = 24500.0, isPaid = true),
+                ExpenseItem(sheetId = sepSheetId, name = "Investments & SIP", category = "Savings", amount = 35000.0, isPaid = true),
+                ExpenseItem(sheetId = sepSheetId, name = "Travel & Lifestyle", category = "Transport", amount = 16200.0, isPaid = true)
+            ))
+
+            // Seed Active Month Sheet: "October 2026"
             val initialSheetId = budgetDao.insertMonthSheet(
                 MonthSheet(
                     name = "October 2026",
@@ -177,7 +204,12 @@ abstract class AppDatabase : RoomDatabase() {
                     createdDate = "2025-10-15",
                     dueDate = "2026-10-15",
                     dueTimestamp = now + (4 * dayMillis),
-                    status = "Due Soon"
+                    status = "Due Soon",
+                    investmentType = "Fixed Deposit",
+                    platform = "HDFC NetBanking",
+                    accountOrFolioNumber = "FD-9842189",
+                    nomineeName = "Priya Sharma",
+                    notes = "Quarterly interest compounding payout"
                 )
             )
             investmentDao.insertInvestment(
@@ -188,7 +220,12 @@ abstract class AppDatabase : RoomDatabase() {
                     createdDate = "2024-06-01",
                     dueDate = "2029-06-01",
                     dueTimestamp = now + (900 * dayMillis),
-                    status = "Active"
+                    status = "Active",
+                    investmentType = "Mutual Fund",
+                    platform = "Groww",
+                    accountOrFolioNumber = "10492817/44",
+                    nomineeName = "Aarav Sharma",
+                    notes = "SIP debited on 5th of every month"
                 )
             )
             investmentDao.insertInvestment(
@@ -199,7 +236,12 @@ abstract class AppDatabase : RoomDatabase() {
                     createdDate = "2021-11-01",
                     dueDate = "2029-11-01",
                     dueTimestamp = now + (1100 * dayMillis),
-                    status = "Active"
+                    status = "Active",
+                    investmentType = "Gold / SGB",
+                    platform = "Zerodha Coin",
+                    accountOrFolioNumber = "IN300126-789012",
+                    nomineeName = "Priya Sharma",
+                    notes = "Tax-free capital gains on maturity"
                 )
             )
             investmentDao.insertInvestment(
@@ -210,7 +252,62 @@ abstract class AppDatabase : RoomDatabase() {
                     createdDate = "2023-09-01",
                     dueDate = "2026-09-01",
                     dueTimestamp = now - (40 * dayMillis),
-                    status = "Matured"
+                    status = "Matured",
+                    investmentType = "Bonds",
+                    platform = "GoldenPi",
+                    accountOrFolioNumber = "BND-44021",
+                    nomineeName = "Kavita Sharma",
+                    notes = "Principal and final coupon credited"
+                )
+            )
+
+            val pnrDao = database.pnrDao()
+            pnrDao.insertPnr(
+                PnrRecord(
+                    pnrNumber = "2456789012",
+                    trainNumber = "12951",
+                    trainName = "Mumbai Rajdhani",
+                    fromStation = "NDLS (New Delhi)",
+                    toStation = "MMCT (Mumbai Central)",
+                    journeyDate = "2026-10-18",
+                    journeyTimestamp = now + (6 * dayMillis),
+                    travelClass = "3A",
+                    bookingStatus = "CNF B2/34",
+                    currentStatus = "CNF B2/34",
+                    chartStatus = "Chart Prepared",
+                    passengerCount = 2
+                )
+            )
+            pnrDao.insertPnr(
+                PnrRecord(
+                    pnrNumber = "8374659102",
+                    trainNumber = "22436",
+                    trainName = "Vande Bharat Express",
+                    fromStation = "NDLS (New Delhi)",
+                    toStation = "BSB (Varanasi)",
+                    journeyDate = "2026-10-24",
+                    journeyTimestamp = now + (12 * dayMillis),
+                    travelClass = "CC",
+                    bookingStatus = "CNF C4/18",
+                    currentStatus = "CNF C4/18",
+                    chartStatus = "Chart Prepared",
+                    passengerCount = 1
+                )
+            )
+            pnrDao.insertPnr(
+                PnrRecord(
+                    pnrNumber = "6182930415",
+                    trainNumber = "12002",
+                    trainName = "Bhopal Shatabdi",
+                    fromStation = "NDLS (New Delhi)",
+                    toStation = "BPL (Bhopal)",
+                    journeyDate = "2026-11-02",
+                    journeyTimestamp = now + (21 * dayMillis),
+                    travelClass = "EC",
+                    bookingStatus = "WL 12",
+                    currentStatus = "RAC 4",
+                    chartStatus = "Chart Not Prepared",
+                    passengerCount = 1
                 )
             )
         }

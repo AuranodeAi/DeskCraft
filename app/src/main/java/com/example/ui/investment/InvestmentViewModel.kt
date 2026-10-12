@@ -36,7 +36,20 @@ class InvestmentViewModel(private val repository: BudgetWiseRepository) : ViewMo
         .map { list -> list.sumOf { it.amount } }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), 0.0)
 
-    fun addInvestment(name: String, description: String, amount: Double, createdDate: String, dueDate: String, dueTimestamp: Long, status: String) {
+    fun addInvestment(
+        name: String,
+        description: String,
+        amount: Double,
+        createdDate: String,
+        dueDate: String,
+        dueTimestamp: Long,
+        status: String,
+        investmentType: String,
+        platform: String,
+        accountOrFolioNumber: String,
+        nomineeName: String,
+        notes: String
+    ) {
         viewModelScope.launch {
             repository.addInvestment(
                 InvestmentItem(
@@ -46,7 +59,12 @@ class InvestmentViewModel(private val repository: BudgetWiseRepository) : ViewMo
                     createdDate = createdDate,
                     dueDate = dueDate,
                     dueTimestamp = dueTimestamp,
-                    status = status
+                    status = status,
+                    investmentType = investmentType,
+                    platform = platform,
+                    accountOrFolioNumber = accountOrFolioNumber,
+                    nomineeName = nomineeName,
+                    notes = notes
                 )
             )
         }

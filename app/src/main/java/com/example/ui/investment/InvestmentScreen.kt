@@ -229,9 +229,22 @@ fun InvestmentScreen(
                 showAddDialog = false
                 editingInvestment = null
             },
-            onConfirm = { name, desc, amount, created, due, timestamp, status ->
+            onConfirm = { name, desc, amount, created, due, timestamp, status, type, platform, folio, nominee, notes ->
                 if (editingInvestment == null) {
-                    viewModel.addInvestment(name, desc, amount, created, due, timestamp, status)
+                    viewModel.addInvestment(
+                        name = name,
+                        description = desc,
+                        amount = amount,
+                        createdDate = created,
+                        dueDate = due,
+                        dueTimestamp = timestamp,
+                        status = status,
+                        investmentType = type,
+                        platform = platform,
+                        accountOrFolioNumber = folio,
+                        nomineeName = nominee,
+                        notes = notes
+                    )
                 } else {
                     viewModel.updateInvestment(
                         editingInvestment!!.copy(
@@ -241,7 +254,12 @@ fun InvestmentScreen(
                             createdDate = created,
                             dueDate = due,
                             dueTimestamp = timestamp,
-                            status = status
+                            status = status,
+                            investmentType = type,
+                            platform = platform,
+                            accountOrFolioNumber = folio,
+                            nomineeName = nominee,
+                            notes = notes
                         )
                     )
                 }
@@ -408,12 +426,29 @@ private fun InvestmentCard(
                 .fillMaxWidth()
                 .padding(14.dp)
         ) {
-            // Status Chip at top
+            // Type Chip and Status Chip at top
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.CenterVertically
             ) {
+                if (investment.investmentType.isNotBlank()) {
+                    Surface(
+                        shape = RoundedCornerShape(8.dp),
+                        color = ChampagneGold.copy(alpha = 0.15f)
+                    ) {
+                        Text(
+                            text = investment.investmentType,
+                            modifier = Modifier.padding(horizontal = 7.dp, vertical = 3.dp),
+                            style = MaterialTheme.typography.labelSmall,
+                            fontWeight = FontWeight.SemiBold,
+                            color = ChampagneGold
+                        )
+                    }
+                } else {
+                    Spacer(modifier = Modifier.width(1.dp))
+                }
+
                 Surface(
                     shape = RoundedCornerShape(8.dp),
                     color = statusBg
@@ -428,7 +463,7 @@ private fun InvestmentCard(
                 }
             }
 
-            Spacer(modifier = Modifier.height(10.dp))
+            Spacer(modifier = Modifier.height(8.dp))
 
             // Investment Name
             Text(
@@ -438,6 +473,23 @@ private fun InvestmentCard(
                 color = MaterialTheme.colorScheme.onSurface,
                 maxLines = 2
             )
+
+            // Platform / Account Number tag
+            if (investment.platform.isNotBlank() || investment.accountOrFolioNumber.isNotBlank()) {
+                val platformText = buildString {
+                    if (investment.platform.isNotBlank()) append(investment.platform)
+                    if (investment.platform.isNotBlank() && investment.accountOrFolioNumber.isNotBlank()) append(" • ")
+                    if (investment.accountOrFolioNumber.isNotBlank()) append("#${investment.accountOrFolioNumber}")
+                }
+                Text(
+                    text = platformText,
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.primary,
+                    fontWeight = FontWeight.Medium,
+                    maxLines = 1,
+                    modifier = Modifier.padding(top = 2.dp)
+                )
+            }
 
             // Description
             if (investment.description.isNotBlank()) {
@@ -450,7 +502,7 @@ private fun InvestmentCard(
                 )
             }
 
-            Spacer(modifier = Modifier.height(10.dp))
+            Spacer(modifier = Modifier.height(8.dp))
 
             // Amount
             Text(
@@ -460,14 +512,26 @@ private fun InvestmentCard(
                 color = MaterialTheme.colorScheme.primary
             )
 
-            Spacer(modifier = Modifier.height(10.dp))
+            // Nominee info
+            if (investment.nomineeName.isNotBlank()) {
+                Spacer(modifier = Modifier.height(4.dp))
+                Text(
+                    text = "Nominee: ${investment.nomineeName}",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    fontSize = 11.sp,
+                    maxLines = 1
+                )
+            }
+
+            Spacer(modifier = Modifier.height(8.dp))
 
             // Created Date
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Icon(
                     Icons.Default.CalendarToday,
                     contentDescription = null,
-                    modifier = Modifier.size(12.dp),
+                    modifier = Modifier.size(11.dp),
                     tint = MaterialTheme.colorScheme.onSurfaceVariant
                 )
                 Spacer(modifier = Modifier.width(4.dp))
@@ -486,7 +550,7 @@ private fun InvestmentCard(
                 Icon(
                     Icons.Default.Event,
                     contentDescription = null,
-                    modifier = Modifier.size(12.dp),
+                    modifier = Modifier.size(11.dp),
                     tint = statusTextColor
                 )
                 Spacer(modifier = Modifier.width(4.dp))

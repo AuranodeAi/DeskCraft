@@ -14,6 +14,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import com.example.ui.theme.ChampagneGold
 import com.example.ui.theme.NavyDark
 import com.example.ui.theme.NavyPrimary
@@ -48,7 +49,9 @@ fun BudgetWiseBottomBar(
                 label = {
                     Text(
                         text = destination.title,
-                        fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium
+                        fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium,
+                        fontSize = 10.5.sp,
+                        maxLines = 1
                     )
                 },
                 colors = NavigationBarItemDefaults.colors(

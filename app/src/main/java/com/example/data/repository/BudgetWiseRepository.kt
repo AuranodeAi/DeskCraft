@@ -3,12 +3,14 @@ package com.example.data.repository
 import com.example.data.AppDatabase
 import com.example.data.dao.BudgetDao
 import com.example.data.dao.InvestmentDao
+import com.example.data.dao.PnrDao
 import com.example.data.dao.SettingsDao
 import com.example.data.dao.TaskDao
 import com.example.data.model.DefaultTemplateItem
 import com.example.data.model.ExpenseItem
 import com.example.data.model.InvestmentItem
 import com.example.data.model.MonthSheet
+import com.example.data.model.PnrRecord
 import com.example.data.model.TaskItem
 import com.example.data.model.UserSetting
 import kotlinx.coroutines.flow.Flow
@@ -20,6 +22,21 @@ class BudgetWiseRepository(private val database: AppDatabase) {
     private val taskDao: TaskDao = database.taskDao()
     private val investmentDao: InvestmentDao = database.investmentDao()
     private val settingsDao: SettingsDao = database.settingsDao()
+    private val pnrDao: PnrDao = database.pnrDao()
+
+    // --- PNR Railway Records ---
+    val allPnrAscending: Flow<List<PnrRecord>> = pnrDao.getAllPnrAscending()
+    val allPnrDescending: Flow<List<PnrRecord>> = pnrDao.getAllPnrDescending()
+
+    suspend fun getPnrByNumber(pnrNumber: String): PnrRecord? = pnrDao.getPnrByNumber(pnrNumber)
+
+    suspend fun savePnrRecord(record: PnrRecord): Long = pnrDao.insertPnr(record)
+
+    suspend fun updatePnrRecord(record: PnrRecord) = pnrDao.updatePnr(record)
+
+    suspend fun deletePnrRecord(record: PnrRecord) = pnrDao.deletePnr(record)
+
+    suspend fun deletePnrById(id: Long) = pnrDao.deletePnrById(id)
 
     // --- Currency & Settings ---
     val currencySymbol: Flow<String> = settingsDao.getSetting("currency_symbol")
@@ -29,8 +46,16 @@ class BudgetWiseRepository(private val database: AppDatabase) {
         settingsDao.insertOrUpdateSetting(UserSetting("currency_symbol", symbol))
     }
 
+    val isAuthenticated: Flow<Boolean> = settingsDao.getSetting("is_authenticated")
+        .map { it?.value == "true" }
+
+    suspend fun setAuthenticated(isAuth: Boolean) {
+        settingsDao.insertOrUpdateSetting(UserSetting("is_authenticated", if (isAuth) "true" else "false"))
+    }
+
     // --- Month Sheets & Expenses ---
     val allMonthSheets: Flow<List<MonthSheet>> = budgetDao.getAllMonthSheets()
+    val allExpenses: Flow<List<ExpenseItem>> = budgetDao.getAllExpenses()
 
     fun getExpensesForSheet(sheetId: Long): Flow<List<ExpenseItem>> {
         return budgetDao.getExpensesForSheet(sheetId)

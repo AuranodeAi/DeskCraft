@@ -8,9 +8,11 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
@@ -43,14 +45,41 @@ fun AddInvestmentDialog(
     initialInvestment: InvestmentItem? = null,
     currencySymbol: String,
     onDismiss: () -> Unit,
-    onConfirm: (name: String, description: String, amount: Double, createdDate: String, dueDate: String, dueTimestamp: Long, status: String) -> Unit,
+    onConfirm: (
+        name: String,
+        description: String,
+        amount: Double,
+        createdDate: String,
+        dueDate: String,
+        dueTimestamp: Long,
+        status: String,
+        investmentType: String,
+        platform: String,
+        accountOrFolioNumber: String,
+        nomineeName: String,
+        notes: String
+    ) -> Unit,
     onDelete: (() -> Unit)? = null
 ) {
     val dateFormat = remember { SimpleDateFormat("yyyy-MM-dd", Locale.getDefault()) }
     val todayCal = remember { Calendar.getInstance() }
 
+    val investmentTypes = listOf(
+        "Mutual Fund",
+        "Fixed Deposit",
+        "Stocks",
+        "Gold / SGB",
+        "Bonds",
+        "Real Estate",
+        "PF / PPF",
+        "Other"
+    )
+
     var name by remember { mutableStateOf(initialInvestment?.name ?: "") }
-    var description by remember { mutableStateOf(initialInvestment?.description ?: "") }
+    var selectedType by remember { mutableStateOf(initialInvestment?.investmentType ?: "Mutual Fund") }
+    var platform by remember { mutableStateOf(initialInvestment?.platform ?: "") }
+    var accountOrFolioNumber by remember { mutableStateOf(initialInvestment?.accountOrFolioNumber ?: "") }
+    var nomineeName by remember { mutableStateOf(initialInvestment?.nomineeName ?: "") }
     var amountText by remember {
         mutableStateOf(
             initialInvestment?.amount?.let { if (it % 1.0 == 0.0) it.toLong().toString() else it.toString() } ?: ""
@@ -63,6 +92,8 @@ fun AddInvestmentDialog(
         val nextYearCal = Calendar.getInstance().apply { add(Calendar.YEAR, 1) }
         mutableStateOf(initialInvestment?.dueDate ?: dateFormat.format(nextYearCal.time))
     }
+    var description by remember { mutableStateOf(initialInvestment?.description ?: "") }
+    var notes by remember { mutableStateOf(initialInvestment?.notes ?: "") }
     var errorMessage by remember { mutableStateOf<String?>(null) }
 
     val quickMaturities = remember {
@@ -82,11 +113,46 @@ fun AddInvestmentDialog(
             )
         },
         text = {
-            Column(modifier = Modifier.fillMaxWidth()) {
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .verticalScroll(rememberScrollState())
+            ) {
+                // 1. Investment Type Selector
+                Text(
+                    text = "Investment Type",
+                    style = MaterialTheme.typography.labelMedium,
+                    fontWeight = FontWeight.SemiBold
+                )
+                Spacer(modifier = Modifier.height(4.dp))
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .horizontalScroll(rememberScrollState()),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    investmentTypes.forEach { type ->
+                        val isSelected = selectedType == type
+                        FilterChip(
+                            selected = isSelected,
+                            onClick = { selectedType = type },
+                            label = { Text(type) },
+                            colors = FilterChipDefaults.filterChipColors(
+                                selectedContainerColor = ChampagneGold,
+                                selectedLabelColor = NavyDark
+                            ),
+                            modifier = Modifier.testTag("type_chip_$type")
+                        )
+                    }
+                }
+
+                Spacer(modifier = Modifier.height(10.dp))
+
+                // 2. Name
                 OutlinedTextField(
                     value = name,
                     onValueChange = { name = it },
-                    label = { Text("Investment Name (e.g. HDFC Fixed Deposit)") },
+                    label = { Text("Asset / Scheme Name (e.g. HDFC Bank FD)") },
                     singleLine = true,
                     modifier = Modifier
                         .fillMaxWidth()
@@ -99,6 +165,44 @@ fun AddInvestmentDialog(
 
                 Spacer(modifier = Modifier.height(10.dp))
 
+                // 3. Platform & Folio/Account Number in a Row
+                Row(modifier = Modifier.fillMaxWidth()) {
+                    OutlinedTextField(
+                        value = platform,
+                        onValueChange = { platform = it },
+                        label = { Text("Platform / Broker") },
+                        placeholder = { Text("e.g. Zerodha, Groww") },
+                        singleLine = true,
+                        modifier = Modifier
+                            .weight(1f)
+                            .testTag("investment_platform_input"),
+                        colors = OutlinedTextFieldDefaults.colors(
+                            focusedBorderColor = ChampagneGold,
+                            focusedLabelColor = ChampagneGold
+                        )
+                    )
+
+                    Spacer(modifier = Modifier.width(8.dp))
+
+                    OutlinedTextField(
+                        value = accountOrFolioNumber,
+                        onValueChange = { accountOrFolioNumber = it },
+                        label = { Text("A/c / Folio No.") },
+                        placeholder = { Text("e.g. 10492817") },
+                        singleLine = true,
+                        modifier = Modifier
+                            .weight(1f)
+                            .testTag("investment_folio_input"),
+                        colors = OutlinedTextFieldDefaults.colors(
+                            focusedBorderColor = ChampagneGold,
+                            focusedLabelColor = ChampagneGold
+                        )
+                    )
+                }
+
+                Spacer(modifier = Modifier.height(10.dp))
+
+                // 4. Invested Amount
                 OutlinedTextField(
                     value = amountText,
                     onValueChange = { amountText = it },
@@ -116,12 +220,16 @@ fun AddInvestmentDialog(
 
                 Spacer(modifier = Modifier.height(10.dp))
 
+                // 5. Nominee Name
                 OutlinedTextField(
-                    value = description,
-                    onValueChange = { description = it },
-                    label = { Text("Description / Return Rate / Notes") },
-                    maxLines = 2,
-                    modifier = Modifier.fillMaxWidth(),
+                    value = nomineeName,
+                    onValueChange = { nomineeName = it },
+                    label = { Text("Nominee Name") },
+                    placeholder = { Text("e.g. Priya Sharma (Spouse)") },
+                    singleLine = true,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .testTag("investment_nominee_input"),
                     colors = OutlinedTextFieldDefaults.colors(
                         focusedBorderColor = ChampagneGold,
                         focusedLabelColor = ChampagneGold
@@ -130,6 +238,7 @@ fun AddInvestmentDialog(
 
                 Spacer(modifier = Modifier.height(12.dp))
 
+                // 6. Created Date
                 OutlinedTextField(
                     value = createdDate,
                     onValueChange = { createdDate = it },
@@ -143,6 +252,7 @@ fun AddInvestmentDialog(
 
                 Spacer(modifier = Modifier.height(10.dp))
 
+                // 7. Maturity / Due Date
                 Text(
                     text = "Maturity / Due Date",
                     style = MaterialTheme.typography.labelMedium,
@@ -176,6 +286,39 @@ fun AddInvestmentDialog(
                     modifier = Modifier.fillMaxWidth(),
                     colors = OutlinedTextFieldDefaults.colors(
                         focusedBorderColor = ChampagneGold
+                    )
+                )
+
+                Spacer(modifier = Modifier.height(10.dp))
+
+                // 8. Description & Notes
+                OutlinedTextField(
+                    value = description,
+                    onValueChange = { description = it },
+                    label = { Text("Description / Returns (Optional)") },
+                    placeholder = { Text("e.g. 7.5% annual interest compounding") },
+                    maxLines = 2,
+                    modifier = Modifier.fillMaxWidth(),
+                    colors = OutlinedTextFieldDefaults.colors(
+                        focusedBorderColor = ChampagneGold,
+                        focusedLabelColor = ChampagneGold
+                    )
+                )
+
+                Spacer(modifier = Modifier.height(10.dp))
+
+                OutlinedTextField(
+                    value = notes,
+                    onValueChange = { notes = it },
+                    label = { Text("Notes / Special Instructions (Optional)") },
+                    placeholder = { Text("e.g. Principal will auto-credit to bank account") },
+                    maxLines = 2,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .testTag("investment_notes_input"),
+                    colors = OutlinedTextFieldDefaults.colors(
+                        focusedBorderColor = ChampagneGold,
+                        focusedLabelColor = ChampagneGold
                     )
                 )
 
@@ -225,7 +368,12 @@ fun AddInvestmentDialog(
                         createdDate.trim(),
                         dueDate.trim(),
                         dueTimestamp,
-                        computedStatus
+                        computedStatus,
+                        selectedType.trim(),
+                        platform.trim(),
+                        accountOrFolioNumber.trim(),
+                        nomineeName.trim(),
+                        notes.trim()
                     )
                 },
                 colors = ButtonDefaults.buttonColors(

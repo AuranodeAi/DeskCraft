@@ -1,6 +1,6 @@
 {
-  "name": "BudgetWise",
-  "description": "Personal budget, task and investment manager with offline Room database, monthly expense sheets, and custom reminders.",
+  "name": "NexDay",
+  "description": "NexDay personal daily dashboard with interactive graphical calendar, budget planning, tasks, and wealth vault.",
   "requestFramePermissions": [],
   "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
 }

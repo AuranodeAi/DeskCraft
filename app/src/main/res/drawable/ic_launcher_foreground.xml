@@ -4,52 +4,98 @@
     android:height="108dp"
     android:viewportWidth="108"
     android:viewportHeight="108">
+
+    <!-- Ambient Rotating Sunburst Rays / New Day Horizon -->
     <group
+        android:name="group_rays"
         android:pivotX="54"
         android:pivotY="54">
-        <!-- Outer Luxury Hexagonal Shield / Crest -->
+        <!-- 8 subtle rays emanating from center -->
+        <path
+            android:fillColor="#00000000"
+            android:strokeColor="#33C9A24D"
+            android:strokeWidth="1.2"
+            android:strokeLineCap="round"
+            android:pathData="M54,16 L54,22 M54,86 L54,92 M16,54 L22,54 M86,54 L92,54 M27,27 L31,31 M77,77 L81,81 M81,27 L77,31 M27,81 L31,77" />
+        <path
+            android:fillColor="#00000000"
+            android:strokeColor="#22C9A24D"
+            android:strokeWidth="1.0"
+            android:pathData="M54,54 m-35,0 a35,35 0 1,0 70,0 a35,35 0 1,0 -70,0" />
+    </group>
+
+    <!-- Main Shield Crest and Monogram Group -->
+    <group
+        android:name="group_crest"
+        android:pivotX="54"
+        android:pivotY="54">
+
+        <!-- Outer Shield Crest Border -->
         <path
             android:fillColor="#00000000"
             android:strokeColor="#C9A24D"
-            android:strokeWidth="2.5"
+            android:strokeWidth="2.4"
             android:strokeLineCap="round"
             android:strokeLineJoin="round"
-            android:pathData="M54,26 L78,38 L78,64 L54,82 L30,64 L30,38 Z" />
+            android:pathData="M54,23 L79,35 L79,66 L54,85 L29,66 L29,35 Z" />
 
-        <!-- Inner Gold Shield Glow Fill -->
+        <!-- Inner Subtle Gold Glow Fill -->
         <path
             android:fillColor="#1AC9A24D"
-            android:pathData="M54,28 L76,39 L76,63 L54,80 L32,63 L32,39 Z" />
+            android:pathData="M54,25 L77,36 L77,65 L54,83 L31,65 L31,36 Z" />
 
-        <!-- Elegant BudgetWise "B" Monogram + Growth Bar Chart -->
-        <!-- Left Pillar / Stem of B -->
+        <!-- Calendar Top Binder Loops (3 loops) -->
         <path
-            android:fillColor="#F0D38D"
-            android:pathData="M42,39 L47,39 L47,69 L42,69 Z" />
+            android:fillColor="#00000000"
+            android:strokeColor="#F0D38D"
+            android:strokeWidth="1.8"
+            android:strokeLineCap="round"
+            android:pathData="M43,30 L43,33 M54,30 L54,33 M65,30 L65,33" />
 
-        <!-- Top Loop of B -->
-        <path
-            android:fillColor="#C9A24D"
-            android:pathData="M47,39 H59 C63,39 66,42 66,46 C66,50 63,53 59,53 H47 V39 Z" />
-
-        <!-- Bottom Loop of B / Vault curve -->
+        <!-- Calendar Header Bar -->
         <path
             android:fillColor="#E5C158"
-            android:pathData="M47,52 H61 C65.5,52 68,55.5 68,60 C68,64.5 65.5,69 61,69 H47 V52 Z" />
+            android:pathData="M36,33 H72 V36 H36 Z" />
 
-        <!-- Inner cutout for top loop -->
+        <!-- Calendar Grid Accent Dots (Next Day representation) -->
         <path
-            android:fillColor="#0B1D3A"
-            android:pathData="M49,43 H58 C60,43 62,44 62,46 C62,48 60,49 58,49 H49 Z" />
+            android:fillColor="#4DC9A24D"
+            android:pathData="M40,39h3v2h-3z M47,39h3v2h-3z M54,39h3v2h-3z M61,39h3v2h-3z" />
 
-        <!-- Inner cutout for bottom loop -->
+        <!-- Stylized 3D "N" Monogram -->
+        <!-- Left Pillar -->
         <path
-            android:fillColor="#0B1D3A"
-            android:pathData="M49,56 H59 C61.5,56 63.5,57.5 63.5,60 C63.5,62.5 61.5,65 59,65 H49 Z" />
+            android:fillColor="#F0D38D"
+            android:pathData="M39,43 L45,43 L45,71 L39,71 Z" />
 
-        <!-- Upward Sparkle / Star at top right -->
+        <!-- Right Pillar (Darker metallic gold for 3D depth) -->
+        <path
+            android:fillColor="#AA8022"
+            android:pathData="M63,43 L69,43 L69,71 L63,71 Z" />
+
+        <!-- Diagonal Dynamic Strike connecting the N -->
+        <path
+            android:fillColor="#C9A24D"
+            android:pathData="M43,43 L49,43 L65,68 L65,71 L59,71 L43,46 Z" />
+
+        <!-- Inner Bevel Highlight on Diagonal -->
         <path
             android:fillColor="#FFF4D0"
-            android:pathData="M70,30 L71.5,33.5 L75,35 L71.5,36.5 L70,40 L68.5,36.5 L65,35 L68.5,33.5 Z" />
+            android:pathData="M45,43 L47,43 L63,68 L61,68 Z" />
+    </group>
+
+    <!-- Morning Star / Sparkle of NexDay -->
+    <group
+        android:name="group_star"
+        android:pivotX="74"
+        android:pivotY="30">
+        <!-- 8-point brilliant star -->
+        <path
+            android:fillColor="#FFFFFF"
+            android:pathData="M74,25 L75.5,28.5 L79,30 L75.5,31.5 L74,35 L72.5,31.5 L69,30 L72.5,28.5 Z" />
+        <!-- Inner brilliant core -->
+        <path
+            android:fillColor="#FFF8E7"
+            android:pathData="M74,28.5 L75,29.5 L75.5,30 L75,30.5 L74,31.5 L73,30.5 L72.5,30 L73,29.5 Z" />
     </group>
 </vector>

@@ -26,6 +26,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.Delete
+import androidx.compose.material.icons.filled.Lock
 import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material3.Card
@@ -66,6 +67,7 @@ import com.example.data.model.MonthSheet
 import com.example.ui.components.CurrencyFormatter
 import com.example.ui.components.ExecutiveSummaryCard
 import com.example.ui.components.SettingsSheet
+import com.example.ui.components.SpendingTrendsChart
 import com.example.ui.theme.ChampagneGold
 import com.example.ui.theme.ChampagneGoldDark
 import com.example.ui.theme.ChampagneGoldLight
@@ -80,13 +82,15 @@ import com.example.ui.theme.NavyPrimary
 @Composable
 fun BudgetScreen(
     viewModel: BudgetViewModel,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    onSignOut: (() -> Unit)? = null
 ) {
     val currencySymbol by viewModel.currencySymbol.collectAsStateWithLifecycle()
     val allSheets by viewModel.allSheets.collectAsStateWithLifecycle()
     val currentSheet by viewModel.currentSheet.collectAsStateWithLifecycle()
     val currentExpenses by viewModel.currentExpenses.collectAsStateWithLifecycle()
     val masterTemplates by viewModel.masterTemplates.collectAsStateWithLifecycle()
+    val spendingTrends by viewModel.spendingTrends.collectAsStateWithLifecycle()
 
     var showNewSheetDialog by remember { mutableStateOf(false) }
     var showAddExpenseDialog by remember { mutableStateOf(false) }
@@ -119,7 +123,7 @@ fun BudgetScreen(
                         ) {
                             Box(contentAlignment = Alignment.Center) {
                                 Text(
-                                    text = "BW",
+                                    text = "ND",
                                     color = ChampagneGold,
                                     fontWeight = FontWeight.Bold,
                                     fontSize = 14.sp
@@ -129,7 +133,7 @@ fun BudgetScreen(
                         Spacer(modifier = Modifier.width(10.dp))
                         Column {
                             Text(
-                                text = "BudgetWise",
+                                text = "NexDay Budget",
                                 style = MaterialTheme.typography.titleLarge,
                                 fontWeight = FontWeight.Bold
                             )
@@ -162,6 +166,19 @@ fun BudgetScreen(
                             contentDescription = "Settings",
                             tint = Color.White
                         )
+                    }
+
+                    if (onSignOut != null) {
+                        IconButton(
+                            onClick = onSignOut,
+                            modifier = Modifier.testTag("top_bar_lock_button")
+                        ) {
+                            Icon(
+                                Icons.Default.Lock,
+                                contentDescription = "Lock Vault",
+                                tint = ChampagneGold
+                            )
+                        }
                     }
 
                     if (currentSheet != null) {
@@ -361,6 +378,16 @@ fun BudgetScreen(
                         )
                     }
 
+                    // Monthly Spending Trends Chart (Expenses vs Limit)
+                    item {
+                        SpendingTrendsChart(
+                            trendPoints = spendingTrends,
+                            currentExpenses = currentExpenses,
+                            currencySymbol = currencySymbol,
+                            onSelectSheet = { sheetId -> viewModel.selectSheet(sheetId) }
+                        )
+                    }
+
                     item {
                         Spacer(modifier = Modifier.height(6.dp))
                         Row(
@@ -467,7 +494,8 @@ fun BudgetScreen(
             currentCurrency = currencySymbol,
             onCurrencySelected = { viewModel.setCurrency(it) },
             onOpenTemplateEditor = { showTemplateEditor = true },
-            onDismiss = { showSettingsSheet = false }
+            onDismiss = { showSettingsSheet = false },
+            onSignOut = onSignOut
         )
     }
 
