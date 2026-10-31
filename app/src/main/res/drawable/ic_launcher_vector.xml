@@ -5,97 +5,84 @@
     android:viewportWidth="108"
     android:viewportHeight="108">
 
-    <!-- Ambient Rotating Sunburst Rays / New Day Horizon -->
+    <!-- Ambient Rotating Electric Glow & Celestial Ring -->
     <group
         android:name="group_rays"
         android:pivotX="54"
         android:pivotY="54">
-        <!-- 8 subtle rays emanating from center -->
+        <!-- Circular ambient cyan orbit ring -->
         <path
             android:fillColor="#00000000"
-            android:strokeColor="#33C9A24D"
+            android:strokeColor="#3300E5FF"
             android:strokeWidth="1.2"
-            android:strokeLineCap="round"
-            android:pathData="M54,16 L54,22 M54,86 L54,92 M16,54 L22,54 M86,54 L92,54 M27,27 L31,31 M77,77 L81,81 M81,27 L77,31 M27,81 L31,77" />
+            android:pathData="M54,54 m-38,0 a38,38 0 1,0 76,0 a38,38 0 1,0 -76,0" />
+        <!-- Subtle dynamic orbit ticks -->
         <path
             android:fillColor="#00000000"
-            android:strokeColor="#22C9A24D"
+            android:strokeColor="#2238E1FF"
             android:strokeWidth="1.0"
-            android:pathData="M54,54 m-35,0 a35,35 0 1,0 70,0 a35,35 0 1,0 -70,0" />
+            android:strokeLineCap="round"
+            android:pathData="M54,12 L54,17 M54,91 L54,96 M12,54 L17,54 M91,54 L96,54 M24,24 L28,28 M80,80 L84,84 M84,24 L80,28 M24,84 L28,80" />
     </group>
 
-    <!-- Main Shield Crest and Monogram Group -->
+    <!-- Main 3D DeskCraft "D" Emblem -->
     <group
         android:name="group_crest"
         android:pivotX="54"
         android:pivotY="54">
 
-        <!-- Outer Shield Crest Border -->
+        <!-- 1. Deep Midnight Shadow in Inner Counter (Creates 3D Depth) -->
+        <path
+            android:fillColor="#041644"
+            android:pathData="M45,41 L55,36 C68,36 78,44 78,55 C78,66 68,73 55,73 L45,73 Z" />
+
+        <!-- 2. Outer Curving Azure Loop of the "D" -->
+        <path
+            android:fillColor="#0077FE"
+            android:pathData="M27,24 C27,23 29,22 32,22 L56,22 C76,22 90,36 90,55 C90,74 76,86 56,86 L45,86 L45,73 L55,73 C69,73 78,65 78,55 C78,44 68,35 55,35 L38,35 C32,35 27,31 27,24 Z" />
+
+        <!-- 3. Top Glossy Neon Cyan Arc Facet -->
+        <path
+            android:fillColor="#00D2FF"
+            android:pathData="M27,24 C27,23 29,22 32,22 L56,22 C76,22 89,35 90,50 C85,38 73,31 56,31 L35,31 C30,31 27,28 27,24 Z" />
+
+        <!-- 4. Left Isometric Folded Ribbon Stem -->
+        <path
+            android:fillColor="#0060DF"
+            android:pathData="M23,54 C23,50 25,47 28,45 L45,36 L45,75 L23,84 Z" />
+
+        <!-- 5. Front Illuminated Cyan Wing of the Stem -->
+        <path
+            android:fillColor="#00F0FF"
+            android:pathData="M23,54 C24,51 26,48 29,46 L45,36 L45,64 L23,80 Z" />
+
+        <!-- 6. Bottom Angled 3D Crease Transition -->
+        <path
+            android:fillColor="#003BAA"
+            android:pathData="M23,84 L45,73 L56,73 L45,86 L23,84 Z" />
+
+        <!-- 7. Specular Edge Highlight on Top Curve -->
         <path
             android:fillColor="#00000000"
-            android:strokeColor="#C9A24D"
-            android:strokeWidth="2.4"
+            android:strokeColor="#B3FFFFFF"
+            android:strokeWidth="1.2"
             android:strokeLineCap="round"
-            android:strokeLineJoin="round"
-            android:pathData="M54,23 L79,35 L79,66 L54,85 L29,66 L29,35 Z" />
-
-        <!-- Inner Subtle Gold Glow Fill -->
-        <path
-            android:fillColor="#1AC9A24D"
-            android:pathData="M54,25 L77,36 L77,65 L54,83 L31,65 L31,36 Z" />
-
-        <!-- Calendar Top Binder Loops (3 loops) -->
-        <path
-            android:fillColor="#00000000"
-            android:strokeColor="#F0D38D"
-            android:strokeWidth="1.8"
-            android:strokeLineCap="round"
-            android:pathData="M43,30 L43,33 M54,30 L54,33 M65,30 L65,33" />
-
-        <!-- Calendar Header Bar -->
-        <path
-            android:fillColor="#E5C158"
-            android:pathData="M36,33 H72 V36 H36 Z" />
-
-        <!-- Calendar Grid Accent Dots (Next Day representation) -->
-        <path
-            android:fillColor="#4DC9A24D"
-            android:pathData="M40,39h3v2h-3z M47,39h3v2h-3z M54,39h3v2h-3z M61,39h3v2h-3z" />
-
-        <!-- Stylized 3D "N" Monogram -->
-        <!-- Left Pillar -->
-        <path
-            android:fillColor="#F0D38D"
-            android:pathData="M39,43 L45,43 L45,71 L39,71 Z" />
-
-        <!-- Right Pillar (Darker metallic gold for 3D depth) -->
-        <path
-            android:fillColor="#AA8022"
-            android:pathData="M63,43 L69,43 L69,71 L63,71 Z" />
-
-        <!-- Diagonal Dynamic Strike connecting the N -->
-        <path
-            android:fillColor="#C9A24D"
-            android:pathData="M43,43 L49,43 L65,68 L65,71 L59,71 L43,46 Z" />
-
-        <!-- Inner Bevel Highlight on Diagonal -->
-        <path
-            android:fillColor="#FFF4D0"
-            android:pathData="M45,43 L47,43 L63,68 L61,68 Z" />
+            android:pathData="M38,23 L56,23 C73,23 85,34 88,48" />
     </group>
 
-    <!-- Morning Star / Sparkle of NexDay -->
+    <!-- Star Flare Reflection on DeskCraft Crest Apex -->
     <group
         android:name="group_star"
-        android:pivotX="74"
-        android:pivotY="30">
-        <!-- 8-point brilliant star -->
+        android:pivotX="78"
+        android:pivotY="28">
+        <!-- 8-point diamond star flare -->
         <path
             android:fillColor="#FFFFFF"
-            android:pathData="M74,25 L75.5,28.5 L79,30 L75.5,31.5 L74,35 L72.5,31.5 L69,30 L72.5,28.5 Z" />
-        <!-- Inner brilliant core -->
+            android:pathData="M78,24 L79.2,26.8 L82,28 L79.2,29.2 L78,32 L76.8,29.2 L74,28 L76.8,26.8 Z" />
+        <!-- Glowing star core -->
         <path
-            android:fillColor="#FFF8E7"
-            android:pathData="M74,28.5 L75,29.5 L75.5,30 L75,30.5 L74,31.5 L73,30.5 L72.5,30 L73,29.5 Z" />
+            android:fillColor="#D8F6FF"
+            android:pathData="M78,26.5 L78.8,27.3 L79.5,28 L78.8,28.7 L78,29.5 L77.2,28.7 L76.5,28 L77.2,27.3 Z" />
     </group>
+
 </vector>

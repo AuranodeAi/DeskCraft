@@ -91,6 +91,7 @@ fun BudgetScreen(
     val currentExpenses by viewModel.currentExpenses.collectAsStateWithLifecycle()
     val masterTemplates by viewModel.masterTemplates.collectAsStateWithLifecycle()
     val spendingTrends by viewModel.spendingTrends.collectAsStateWithLifecycle()
+    val storedUsername by viewModel.storedUsername.collectAsStateWithLifecycle()
 
     var showNewSheetDialog by remember { mutableStateOf(false) }
     var showAddExpenseDialog by remember { mutableStateOf(false) }
@@ -106,8 +107,11 @@ fun BudgetScreen(
     val paidCount = currentExpenses.count { it.isPaid }
     val totalCount = currentExpenses.size
 
-    val groupedExpenses = remember(currentExpenses) {
-        currentExpenses.groupBy { it.category }
+    val unpaidExpenses = remember(currentExpenses) {
+        currentExpenses.filter { !it.isPaid }.sortedByDescending { it.amount }
+    }
+    val paidExpenses = remember(currentExpenses) {
+        currentExpenses.filter { it.isPaid }.sortedByDescending { it.amount }
     }
 
     Scaffold(
@@ -123,7 +127,7 @@ fun BudgetScreen(
                         ) {
                             Box(contentAlignment = Alignment.Center) {
                                 Text(
-                                    text = "ND",
+                                    text = "DC",
                                     color = ChampagneGold,
                                     fontWeight = FontWeight.Bold,
                                     fontSize = 14.sp
@@ -133,7 +137,7 @@ fun BudgetScreen(
                         Spacer(modifier = Modifier.width(10.dp))
                         Column {
                             Text(
-                                text = "NexDay Budget",
+                                text = "DeskCraft Budget",
                                 style = MaterialTheme.typography.titleLarge,
                                 fontWeight = FontWeight.Bold
                             )
@@ -410,20 +414,41 @@ fun BudgetScreen(
                         }
                     }
 
-                    // Grouped Expense Items
-                    groupedExpenses.forEach { (category, items) ->
+                    // 1. Unpaid Expenses (Descending by Amount)
+                    if (unpaidExpenses.isNotEmpty()) {
                         item {
-                            val catTotal = items.sumOf { it.amount }
-                            val catPaid = items.filter { it.isPaid }.sumOf { it.amount }
-                            CategoryHeader(
-                                category = category,
-                                totalAmount = catTotal,
-                                paidAmount = catPaid,
-                                currencySymbol = currencySymbol
+                            ExpenseGroupHeader(
+                                title = "UNPAID EXPENSES (${unpaidExpenses.size})",
+                                subtotalText = "Pending: ${CurrencyFormatter.format(unpaidAmount, currencySymbol)}",
+                                accentColor = CrimsonUnpaid
                             )
                         }
 
-                        items(items, key = { it.id }) { expense ->
+                        items(unpaidExpenses, key = { it.id }) { expense ->
+                            ExpenseRowCard(
+                                expense = expense,
+                                currencySymbol = currencySymbol,
+                                onTogglePaid = { viewModel.toggleExpensePaid(expense) },
+                                onClick = {
+                                    editingExpense = expense
+                                    showAddExpenseDialog = true
+                                }
+                            )
+                        }
+                    }
+
+                    // 2. Paid Expenses (Descending by Amount)
+                    if (paidExpenses.isNotEmpty()) {
+                        item {
+                            Spacer(modifier = Modifier.height(10.dp))
+                            ExpenseGroupHeader(
+                                title = "PAID EXPENSES (${paidExpenses.size})",
+                                subtotalText = "Settled: ${CurrencyFormatter.format(paidAmount, currencySymbol)}",
+                                accentColor = EmeraldPaid
+                            )
+                        }
+
+                        items(paidExpenses, key = { it.id }) { expense ->
                             ExpenseRowCard(
                                 expense = expense,
                                 currencySymbol = currencySymbol,
@@ -494,6 +519,10 @@ fun BudgetScreen(
             currentCurrency = currencySymbol,
             onCurrencySelected = { viewModel.setCurrency(it) },
             onOpenTemplateEditor = { showTemplateEditor = true },
+            storedUsername = storedUsername,
+            onUpdateCredentials = { u, p -> viewModel.updateCredentials(u, p) },
+            onExportAll = { viewModel.exportAllData() },
+            onImportAll = { json -> viewModel.importAllData(json) },
             onDismiss = { showSettingsSheet = false },
             onSignOut = onSignOut
         )
@@ -515,11 +544,10 @@ fun BudgetScreen(
 }
 
 @Composable
-private fun CategoryHeader(
-    category: String,
-    totalAmount: Double,
-    paidAmount: Double,
-    currencySymbol: String
+private fun ExpenseGroupHeader(
+    title: String,
+    subtotalText: String,
+    accentColor: Color
 ) {
     Row(
         modifier = Modifier
@@ -528,15 +556,25 @@ private fun CategoryHeader(
         horizontalArrangement = Arrangement.SpaceBetween,
         verticalAlignment = Alignment.CenterVertically
     ) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Box(
+                modifier = Modifier
+                    .size(8.dp)
+                    .background(accentColor, CircleShape)
+            )
+            Spacer(modifier = Modifier.width(6.dp))
+            Text(
+                text = title,
+                style = MaterialTheme.typography.titleSmall,
+                fontWeight = FontWeight.Bold,
+                color = accentColor,
+                letterSpacing = 1.1.sp
+            )
+        }
         Text(
-            text = category.uppercase(),
-            style = MaterialTheme.typography.titleSmall,
-            fontWeight = FontWeight.Bold,
-            color = MaterialTheme.colorScheme.primary
-        )
-        Text(
-            text = "Paid ${CurrencyFormatter.format(paidAmount, currencySymbol)} / ${CurrencyFormatter.format(totalAmount, currencySymbol)}",
+            text = subtotalText,
             style = MaterialTheme.typography.bodySmall,
+            fontWeight = FontWeight.SemiBold,
             color = MaterialTheme.colorScheme.onSurfaceVariant
         )
     }
@@ -590,7 +628,7 @@ private fun ExpenseRowCard(
 
             Spacer(modifier = Modifier.width(6.dp))
 
-            // Name and Notes
+            // Name, Category and Notes
             Column(modifier = Modifier.weight(1f)) {
                 Text(
                     text = expense.name,
@@ -603,13 +641,31 @@ private fun ExpenseRowCard(
                     },
                     textDecoration = if (expense.isPaid) TextDecoration.LineThrough else TextDecoration.None
                 )
-                if (expense.notes.isNotBlank()) {
-                    Text(
-                        text = expense.notes,
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        maxLines = 1
-                    )
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    modifier = Modifier.padding(top = 2.dp)
+                ) {
+                    Surface(
+                        shape = RoundedCornerShape(4.dp),
+                        color = MaterialTheme.colorScheme.surfaceVariant,
+                        modifier = Modifier.padding(end = 6.dp)
+                    ) {
+                        Text(
+                            text = expense.category,
+                            style = MaterialTheme.typography.labelSmall,
+                            fontSize = 10.sp,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            modifier = Modifier.padding(horizontal = 5.dp, vertical = 1.dp)
+                        )
+                    }
+                    if (expense.notes.isNotBlank()) {
+                        Text(
+                            text = expense.notes,
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            maxLines = 1
+                        )
+                    }
                 }
             }
 

@@ -118,6 +118,7 @@ fun DashboardScreen(
     val totalInvested by investmentViewModel.totalInvested.collectAsState()
     val currentSheet by budgetViewModel.currentSheet.collectAsState()
     val currentExpenses by budgetViewModel.currentExpenses.collectAsState()
+    val storedUsername by budgetViewModel.storedUsername.collectAsState()
 
     var showSettingsSheet by remember { mutableStateOf(false) }
     var showTemplateEditor by remember { mutableStateOf(false) }
@@ -144,7 +145,7 @@ fun DashboardScreen(
                         Spacer(modifier = Modifier.width(10.dp))
                         Column {
                             Text(
-                                text = "NexDay",
+                                text = "DeskCraft",
                                 style = MaterialTheme.typography.titleLarge,
                                 fontWeight = FontWeight.ExtraBold,
                                 color = Color.White
@@ -183,6 +184,10 @@ fun DashboardScreen(
         },
         containerColor = NavyPrimary
     ) { innerPadding ->
+        val todayIso = today.format(DateTimeFormatter.ISO_LOCAL_DATE)
+        val tasksToday = allTasks.filter { it.dueDate == todayIso }
+        val completedToday = tasksToday.count { it.isCompleted }
+
         LazyColumn(
             modifier = Modifier
                 .fillMaxSize()
@@ -191,11 +196,16 @@ fun DashboardScreen(
             contentPadding = PaddingValues(horizontal = 16.dp, vertical = 12.dp),
             verticalArrangement = Arrangement.spacedBy(16.dp)
         ) {
-            // Hero Welcome Banner
+            // 1. TODAY'S DASHBOARD (at the very top of Dashboard screen)
             item {
-                DashboardHeroBanner(
+                TodaysDashboardSection(
                     today = today,
                     selectedDate = selectedDate,
+                    tasksTodayCount = tasksToday.size,
+                    completedTasksTodayCount = completedToday,
+                    monthlySpent = totalSpent,
+                    totalInvested = totalInvested,
+                    currencySymbol = currencySymbol,
                     onJumpToToday = {
                         currentYearMonth = YearMonth.now()
                         selectedDate = today
@@ -203,7 +213,26 @@ fun DashboardScreen(
                 )
             }
 
-            // High-Graphics Interactive Calendar
+            // 2. Blank Dashboard Canvas for Selected Date
+            item {
+                BlankDashboardCanvas(
+                    selectedDate = selectedDate,
+                    isToday = selectedDate == today,
+                    tasksForDate = tasksForSelectedDate,
+                    currencySymbol = currencySymbol,
+                    monthlySpent = totalSpent,
+                    totalInvested = totalInvested,
+                    onNavigate = onNavigate,
+                    onToggleTask = { taskViewModel.toggleTaskCompleted(it) }
+                )
+            }
+
+            // 3. Quick Platform Shortcuts Card (DeskCraft Hub)
+            item {
+                QuickShortcutsCard(onNavigate = onNavigate)
+            }
+
+            // 4. CALENDAR (at the bottom of page)
             item {
                 GraphicalMonthCalendar(
                     yearMonth = currentYearMonth,
@@ -226,25 +255,6 @@ fun DashboardScreen(
                 )
             }
 
-            // Blank Dashboard Canvas for Selected Date
-            item {
-                BlankDashboardCanvas(
-                    selectedDate = selectedDate,
-                    isToday = selectedDate == today,
-                    tasksForDate = tasksForSelectedDate,
-                    currencySymbol = currencySymbol,
-                    monthlySpent = totalSpent,
-                    totalInvested = totalInvested,
-                    onNavigate = onNavigate,
-                    onToggleTask = { taskViewModel.toggleTaskCompleted(it) }
-                )
-            }
-
-            // Quick Platform Shortcuts Card
-            item {
-                QuickShortcutsCard(onNavigate = onNavigate)
-            }
-
             item {
                 Spacer(modifier = Modifier.height(24.dp))
             }
@@ -256,6 +266,10 @@ fun DashboardScreen(
             currentCurrency = currencySymbol,
             onCurrencySelected = { budgetViewModel.setCurrency(it) },
             onOpenTemplateEditor = { showTemplateEditor = true },
+            storedUsername = storedUsername,
+            onUpdateCredentials = { u, p -> budgetViewModel.updateCredentials(u, p) },
+            onExportAll = { budgetViewModel.exportAllData() },
+            onImportAll = { json -> budgetViewModel.importAllData(json) },
             onDismiss = { showSettingsSheet = false },
             onSignOut = onSignOut
         )
@@ -278,78 +292,183 @@ fun DashboardScreen(
 }
 
 @Composable
-private fun DashboardHeroBanner(
+private fun TodaysDashboardSection(
     today: LocalDate,
     selectedDate: LocalDate,
+    tasksTodayCount: Int,
+    completedTasksTodayCount: Int,
+    monthlySpent: Double,
+    totalInvested: Double,
+    currencySymbol: String,
     onJumpToToday: () -> Unit
 ) {
     Card(
         modifier = Modifier
             .fillMaxWidth()
-            .clip(RoundedCornerShape(20.dp))
+            .clip(RoundedCornerShape(22.dp))
             .border(
-                1.dp,
+                1.5.dp,
                 Brush.linearGradient(
                     listOf(
-                        ChampagneGold.copy(alpha = 0.5f),
+                        ChampagneGold.copy(alpha = 0.6f),
                         Color.Transparent,
-                        ChampagneGold.copy(alpha = 0.25f)
+                        ChampagneGold.copy(alpha = 0.3f)
                     )
                 ),
-                RoundedCornerShape(20.dp)
+                RoundedCornerShape(22.dp)
             ),
-        shape = RoundedCornerShape(20.dp),
+        shape = RoundedCornerShape(22.dp),
         colors = CardDefaults.cardColors(containerColor = NavySurface)
     ) {
-        Row(
+        Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(18.dp),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.SpaceBetween
+                .padding(18.dp)
         ) {
-            Column(modifier = Modifier.weight(1f)) {
+            // Header row with Badge and Today button
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.SpaceBetween
+            ) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Box(
                         modifier = Modifier
-                            .size(8.dp)
+                            .size(10.dp)
                             .background(EmeraldPaid, CircleShape)
                     )
-                    Spacer(modifier = Modifier.width(6.dp))
+                    Spacer(modifier = Modifier.width(8.dp))
                     Text(
-                        text = "EXECUTIVE WORKSPACE",
+                        text = "TODAY'S DASHBOARD",
                         style = MaterialTheme.typography.labelSmall,
                         color = ChampagneGoldLight,
-                        fontWeight = FontWeight.Bold,
-                        letterSpacing = 1.2.sp
+                        fontWeight = FontWeight.ExtraBold,
+                        letterSpacing = 1.4.sp
                     )
                 }
-                Spacer(modifier = Modifier.height(4.dp))
-                Text(
-                    text = today.format(DateTimeFormatter.ofPattern("EEEE, MMMM d, yyyy")),
-                    style = MaterialTheme.typography.titleMedium,
-                    fontWeight = FontWeight.Bold,
-                    color = Color.White
-                )
-                Text(
-                    text = "Welcome to NexDay. Plan today, conquer tomorrow.",
-                    style = MaterialTheme.typography.bodySmall,
-                    color = Color.White.copy(alpha = 0.7f)
-                )
-            }
 
-            if (selectedDate != today) {
-                OutlinedButton(
-                    onClick = onJumpToToday,
-                    colors = ButtonDefaults.outlinedButtonColors(contentColor = ChampagneGold),
-                    border = BorderStroke(1.dp, ChampagneGold),
-                    shape = RoundedCornerShape(12.dp)
-                ) {
-                    Icon(Icons.Default.Today, contentDescription = null, modifier = Modifier.size(16.dp))
-                    Spacer(modifier = Modifier.width(4.dp))
-                    Text("Today", style = MaterialTheme.typography.labelMedium)
+                if (selectedDate != today) {
+                    OutlinedButton(
+                        onClick = onJumpToToday,
+                        colors = ButtonDefaults.outlinedButtonColors(contentColor = ChampagneGold),
+                        border = BorderStroke(1.dp, ChampagneGold),
+                        shape = RoundedCornerShape(10.dp),
+                        contentPadding = PaddingValues(horizontal = 10.dp, vertical = 4.dp),
+                        modifier = Modifier
+                            .height(32.dp)
+                            .testTag("jump_to_today_button")
+                    ) {
+                        Icon(Icons.Default.Today, contentDescription = null, modifier = Modifier.size(14.dp))
+                        Spacer(modifier = Modifier.width(4.dp))
+                        Text("Jump to Today", style = MaterialTheme.typography.labelSmall)
+                    }
                 }
             }
+
+            Spacer(modifier = Modifier.height(6.dp))
+
+            Text(
+                text = today.format(DateTimeFormatter.ofPattern("EEEE, MMMM d, yyyy")),
+                style = MaterialTheme.typography.titleLarge,
+                fontWeight = FontWeight.Bold,
+                color = Color.White
+            )
+
+            Text(
+                text = "Live executive summary & operational statistics for today.",
+                style = MaterialTheme.typography.bodySmall,
+                color = Color.White.copy(alpha = 0.7f)
+            )
+
+            Spacer(modifier = Modifier.height(16.dp))
+
+            // Statistics Row: 3 metrics cards
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(10.dp)
+            ) {
+                // Today's Tasks
+                TodayStatCard(
+                    title = "Today's Tasks",
+                    value = if (tasksTodayCount > 0) "$completedTasksTodayCount/$tasksTodayCount done" else "No tasks today",
+                    subtitle = if (tasksTodayCount > completedTasksTodayCount) "${tasksTodayCount - completedTasksTodayCount} pending" else "All caught up",
+                    icon = Icons.Default.CheckCircle,
+                    accentColor = EmeraldPaid,
+                    modifier = Modifier.weight(1f)
+                )
+
+                // Monthly Expenses
+                TodayStatCard(
+                    title = "Monthly Spent",
+                    value = String.format(Locale.getDefault(), "%s%.0f", currencySymbol, monthlySpent),
+                    subtitle = "This Month",
+                    icon = Icons.Default.AccountBalanceWallet,
+                    accentColor = ChampagneGold,
+                    modifier = Modifier.weight(1f)
+                )
+
+                // Total Investments
+                TodayStatCard(
+                    title = "Investments",
+                    value = String.format(Locale.getDefault(), "%s%.0f", currencySymbol, totalInvested),
+                    subtitle = "Active Portfolio",
+                    icon = Icons.AutoMirrored.Filled.TrendingUp,
+                    accentColor = ChampagneGoldLight,
+                    modifier = Modifier.weight(1f)
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun TodayStatCard(
+    title: String,
+    value: String,
+    subtitle: String,
+    icon: androidx.compose.ui.graphics.vector.ImageVector,
+    accentColor: Color,
+    modifier: Modifier = Modifier
+) {
+    Surface(
+        shape = RoundedCornerShape(14.dp),
+        color = NavySurfaceLight.copy(alpha = 0.7f),
+        border = BorderStroke(1.dp, accentColor.copy(alpha = 0.35f)),
+        modifier = modifier
+    ) {
+        Column(
+            modifier = Modifier.padding(10.dp),
+            verticalArrangement = Arrangement.spacedBy(4.dp)
+        ) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Icon(
+                    imageVector = icon,
+                    contentDescription = null,
+                    tint = accentColor,
+                    modifier = Modifier.size(14.dp)
+                )
+                Spacer(modifier = Modifier.width(4.dp))
+                Text(
+                    text = title,
+                    style = MaterialTheme.typography.labelSmall,
+                    color = Color.White.copy(alpha = 0.75f),
+                    maxLines = 1
+                )
+            }
+            Text(
+                text = value,
+                style = MaterialTheme.typography.labelMedium,
+                fontWeight = FontWeight.Bold,
+                color = Color.White,
+                maxLines = 1
+            )
+            Text(
+                text = subtitle,
+                style = MaterialTheme.typography.labelSmall,
+                color = accentColor,
+                fontSize = 10.sp,
+                maxLines = 1
+            )
         }
     }
 }
@@ -911,7 +1030,7 @@ private fun QuickShortcutsCard(
                 .padding(16.dp)
         ) {
             Text(
-                text = "NexDay Hub",
+                text = "DeskCraft Hub",
                 style = MaterialTheme.typography.titleSmall,
                 fontWeight = FontWeight.Bold,
                 color = Color.White

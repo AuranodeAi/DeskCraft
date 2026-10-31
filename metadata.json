@@ -1,6 +1,6 @@
 {
-  "name": "NexDay",
-  "description": "NexDay personal daily dashboard with interactive graphical calendar, budget planning, tasks, and wealth vault.",
+  "name": "DeskCraft",
+  "description": "DeskCraft personal daily dashboard with interactive graphical calendar, budget planning, tasks, and travel tracking.",
   "requestFramePermissions": [],
   "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
 }

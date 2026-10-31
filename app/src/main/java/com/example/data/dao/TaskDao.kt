@@ -34,4 +34,13 @@ interface TaskDao {
 
     @Query("DELETE FROM tasks WHERE id = :id")
     suspend fun deleteTaskById(id: Long)
+
+    @Query("DELETE FROM tasks")
+    suspend fun clearTasks()
+
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    suspend fun insertTasks(tasks: List<TaskItem>)
+
+    @Query("SELECT * FROM tasks")
+    suspend fun getAllTasksSync(): List<TaskItem>
 }

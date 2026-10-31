@@ -33,7 +33,7 @@ object RailwayApiService {
             val url = "https://indianrailapi.com/api/v2/PNRCheck/apikey/test/PNRNumber/$cleanPnr/"
             val request = Request.Builder()
                 .url(url)
-                .header("User-Agent", "Mozilla/5.0 (Android; Mobile; NexDay)")
+                .header("User-Agent", "Mozilla/5.0 (Android; Mobile; DeskCraft)")
                 .build()
 
             val response = client.newCall(request).execute()

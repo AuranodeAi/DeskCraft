@@ -60,7 +60,6 @@ fun ExecutiveSummaryCard(
     )
 
     val percentInt = (progress * 100).toInt()
-    val remainingTillDate = if (targetBudget > 0) targetBudget - paidAmount else 0.0
 
     Surface(
         modifier = modifier
@@ -159,36 +158,6 @@ fun ExecutiveSummaryCard(
                         accentColor = CrimsonUnpaid,
                         modifier = Modifier.weight(1f)
                     )
-                }
-
-                // If target budget is set, display Remaining Till Date metric
-                if (targetBudget > 0) {
-                    Spacer(modifier = Modifier.height(12.dp))
-                    Surface(
-                        shape = RoundedCornerShape(12.dp),
-                        color = NavySurfaceLight.copy(alpha = 0.8f),
-                        modifier = Modifier.fillMaxWidth()
-                    ) {
-                        Row(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .padding(horizontal = 14.dp, vertical = 8.dp),
-                            horizontalArrangement = Arrangement.SpaceBetween,
-                            verticalAlignment = Alignment.CenterVertically
-                        ) {
-                            Text(
-                                text = "Remaining Till Date (Disposable Balance)",
-                                style = MaterialTheme.typography.bodySmall,
-                                color = Color.White.copy(alpha = 0.8f)
-                            )
-                            Text(
-                                text = CurrencyFormatter.format(remainingTillDate, currencySymbol),
-                                style = MaterialTheme.typography.titleMedium,
-                                fontWeight = FontWeight.Bold,
-                                color = if (remainingTillDate >= 0) EmeraldPaid else CrimsonUnpaid
-                            )
-                        }
-                    }
                 }
 
                 Spacer(modifier = Modifier.height(18.dp))

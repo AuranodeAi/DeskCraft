@@ -15,6 +15,7 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flowOf
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 
@@ -33,6 +34,18 @@ class BudgetViewModel(private val repository: BudgetWiseRepository) : ViewModel(
         }
     }
 
+    val storedUsername: StateFlow<String> = repository.storedUsernameFlow
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), "111")
+
+    val storedPassword: StateFlow<String> = repository.storedPasswordFlow
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), "111")
+
+    fun updateCredentials(username: String, password: String) {
+        viewModelScope.launch {
+            repository.updateAuthCredentials(username, password)
+        }
+    }
+
     val allSheets: StateFlow<List<MonthSheet>> = repository.allMonthSheets
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
 
@@ -44,33 +57,80 @@ class BudgetViewModel(private val repository: BudgetWiseRepository) : ViewModel(
         else sheets.find { it.id == selectedId } ?: sheets.firstOrNull()
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), null)
 
+    private val _selectedYear = MutableStateFlow(java.time.LocalDate.now().year)
+    val selectedYear: StateFlow<Int> = _selectedYear.asStateFlow()
+
+    fun setYear(year: Int) {
+        _selectedYear.value = year
+    }
+
     val currentExpenses: StateFlow<List<ExpenseItem>> = currentSheet.flatMapLatest { sheet ->
         if (sheet != null) {
             repository.getExpensesForSheet(sheet.id)
         } else {
             flowOf(emptyList())
         }
+    }.map { list ->
+        // Required sorting priority:
+        // 1. Unpaid Expenses (descending by amount)
+        // 2. Paid Expenses (descending by amount)
+        val unpaid = list.filter { !it.isPaid }.sortedByDescending { it.amount }
+        val paid = list.filter { it.isPaid }.sortedByDescending { it.amount }
+        unpaid + paid
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
 
     val masterTemplates: StateFlow<List<DefaultTemplateItem>> = repository.allTemplateItems
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
 
-    val spendingTrends: StateFlow<List<MonthlySpendingTrendPoint>> = combine(allSheets, repository.allExpenses) { sheets, expenses ->
-        sheets.sortedWith(compareBy({ it.year }, { it.month })).takeLast(6).map { sheet ->
-            val spent = expenses.filter { it.sheetId == sheet.id }.sumOf { it.amount }
-            val short = sheet.name.split(" ").firstOrNull()?.take(3) ?: sheet.name
+    // 4.2 Monthly Spending Trend - Yearly Calculation across all 12 calendar months (Jan - Dec)
+    val spendingTrends: StateFlow<List<MonthlySpendingTrendPoint>> = combine(allSheets, repository.allExpenses, selectedYear) { sheets, expenses, year ->
+        val monthNames = listOf(
+            "January" to "Jan",
+            "February" to "Feb",
+            "March" to "Mar",
+            "April" to "Apr",
+            "May" to "May",
+            "June" to "Jun",
+            "July" to "Jul",
+            "August" to "Aug",
+            "September" to "Sep",
+            "October" to "Oct",
+            "November" to "Nov",
+            "December" to "Dec"
+        )
+
+        val yearSheets = sheets.filter { it.year == year }
+        val sheetMap = yearSheets.associateBy { it.month }
+
+        (1..12).map { monthNum ->
+            val (fullName, shortName) = monthNames[monthNum - 1]
+            val sheet = sheetMap[monthNum]
+            val sheetId = sheet?.id ?: -1L
+            val targetBudget = sheet?.targetBudget ?: 0.0
+
+            // Aggregate all expenses for this month in the selected year
+            val spent = if (sheet != null) {
+                expenses.filter { it.sheetId == sheet.id }.sumOf { it.amount }
+            } else {
+                0.0
+            }
+
             MonthlySpendingTrendPoint(
-                sheetId = sheet.id,
-                monthName = sheet.name,
-                shortName = short,
+                sheetId = sheetId,
+                monthName = fullName,
+                shortName = shortName,
                 totalSpent = spent,
-                targetBudget = sheet.targetBudget
+                targetBudget = targetBudget
             )
         }
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
 
     fun selectSheet(sheetId: Long) {
         _selectedSheetId.value = sheetId
+        val sheet = allSheets.value.find { it.id == sheetId }
+        if (sheet != null) {
+            _selectedYear.value = sheet.year
+        }
     }
 
     fun createMonthSheet(name: String, year: Int, month: Int, targetBudget: Double) {
@@ -154,6 +214,14 @@ class BudgetViewModel(private val repository: BudgetWiseRepository) : ViewModel(
         viewModelScope.launch {
             repository.resetDefaultTemplates()
         }
+    }
+
+    suspend fun exportAllData(): String {
+        return repository.exportBackupJson()
+    }
+
+    suspend fun importAllData(json: String): Result<Int> {
+        return repository.importBackupJson(json)
     }
 
     companion object {

@@ -1,0 +1,75 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512">
+  <defs>
+    <linearGradient id="bgGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#040D2D" />
+      <stop offset="60%" stop-color="#061642" />
+      <stop offset="100%" stop-color="#091F56" />
+    </linearGradient>
+    <radialGradient id="ambientGlow" cx="50%" cy="50%" r="50%">
+      <stop offset="0%" stop-color="#00D2FF" stop-opacity="0.25" />
+      <stop offset="70%" stop-color="#0066FF" stop-opacity="0.08" />
+      <stop offset="100%" stop-color="#040D2D" stop-opacity="0" />
+    </radialGradient>
+    <!-- Facet 1: Outer sweeping cyan/electric-blue loop of D -->
+    <linearGradient id="dLoopGrad" x1="10%" y1="10%" x2="90%" y2="90%">
+      <stop offset="0%" stop-color="#00F0FF" />
+      <stop offset="40%" stop-color="#0099FF" />
+      <stop offset="100%" stop-color="#0055FF" />
+    </linearGradient>
+    <!-- Facet 2: Left folded ribbon stem -->
+    <linearGradient id="dStemGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#00E5FF" />
+      <stop offset="60%" stop-color="#0080FF" />
+      <stop offset="100%" stop-color="#0044EE" />
+    </linearGradient>
+    <!-- Facet 3: Inner 3D deep perspective counter -->
+    <linearGradient id="dInnerGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#031138" />
+      <stop offset="50%" stop-color="#051D5A" />
+      <stop offset="100%" stop-color="#093188" />
+    </linearGradient>
+    <!-- Facet 4: Bottom 3D crease shadow -->
+    <linearGradient id="dCreaseGrad" x1="0%" y1="0%" x2="100%" y2="0%">
+      <stop offset="0%" stop-color="#002D88" />
+      <stop offset="100%" stop-color="#004FCC" />
+    </linearGradient>
+  </defs>
+
+  <!-- Deep Midnight Squircle Background -->
+  <rect x="0" y="0" width="512" height="512" rx="112" ry="112" fill="url(#bgGrad)" />
+
+  <!-- Ambient Blue Aura -->
+  <circle cx="256" cy="256" r="210" fill="url(#ambientGlow)" />
+
+  <!-- Subtle Ambient Glow Orbit Ring -->
+  <circle cx="256" cy="256" r="185" fill="none" stroke="#00E5FF" stroke-width="2.5" opacity="0.3" stroke-dasharray="14 10" />
+
+  <!-- 1. Deep Perspective Shadow in Inner D Counter -->
+  <path d="M 215 195 L 265 170 C 330 170 380 208 380 260 C 380 312 330 350 265 350 L 215 350 Z"
+        fill="url(#dInnerGrad)" />
+
+  <!-- 2. Outer Curving Azure/Cyan Loop of D -->
+  <path d="M 128 115 C 128 110 138 105 152 105 L 268 105 C 365 105 432 172 432 260 C 432 348 365 410 268 410 L 215 410 L 215 350 L 265 350 C 332 350 375 312 375 260 C 375 208 332 165 268 165 L 180 165 C 152 165 128 145 128 115 Z"
+        fill="url(#dLoopGrad)" />
+
+  <!-- 3. Left Isometric Folded Ribbon Stem -->
+  <path d="M 108 256 C 108 238 118 224 133 214 L 215 170 L 215 355 L 108 400 Z"
+        fill="url(#dStemGrad)" />
+
+  <!-- 4. Front Illuminated Cyan Wing -->
+  <path d="M 108 256 C 112 242 122 228 136 220 L 215 170 L 215 305 L 108 382 Z"
+        fill="#00F0FF" opacity="0.88" />
+
+  <!-- 5. Bottom 3D Crease Bevel Transition -->
+  <path d="M 108 400 L 215 350 L 268 350 L 215 410 L 108 400 Z"
+        fill="url(#dCreaseGrad)" />
+
+  <!-- 6. Specular Edge Highlight on Top Curve -->
+  <path d="M 180 110 L 268 110 C 350 110 410 165 422 230"
+        fill="none" stroke="#FFFFFF" stroke-width="4.5" stroke-linecap="round" opacity="0.75" />
+
+  <!-- 7. Brilliant 8-Point Sparkle Flare at Apex -->
+  <path d="M 370 135 L 376 148 L 390 154 L 376 160 L 370 173 L 364 160 L 350 154 L 364 148 Z"
+        fill="#FFFFFF" />
+  <circle cx="370" cy="154" r="3.5" fill="#C8F5FF" />
+</svg>

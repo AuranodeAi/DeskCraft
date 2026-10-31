@@ -66,6 +66,7 @@ fun BudgetWiseRoot(
     ) { authenticated ->
         if (!authenticated) {
             WelcomeScreen(
+                repository = application.repository,
                 onLoginSuccess = { isAuthenticated = true }
             )
         } else {

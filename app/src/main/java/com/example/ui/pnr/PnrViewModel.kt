@@ -19,7 +19,16 @@ import kotlinx.coroutines.launch
 @OptIn(ExperimentalCoroutinesApi::class)
 class PnrViewModel(private val repository: BudgetWiseRepository) : ViewModel() {
 
-    private val _isDateSortAscending = MutableStateFlow(true)
+    // 3-state sorting cycle:
+    // 0 = default (Latest to Oldest - Descending)
+    // 1 = first click (Latest to Oldest - Descending)
+    // 2 = second click (Oldest to Latest - Ascending)
+    // third click returns to 0
+    private val _sortCycleState = MutableStateFlow(0)
+    val sortCycleState: StateFlow<Int> = _sortCycleState.asStateFlow()
+
+    // Default sorting: Latest Journey Date to Oldest (Descending)
+    private val _isDateSortAscending = MutableStateFlow(false)
     val isDateSortAscending: StateFlow<Boolean> = _isDateSortAscending.asStateFlow()
 
     private val _searchFilter = MutableStateFlow("")
@@ -52,12 +61,19 @@ class PnrViewModel(private val repository: BudgetWiseRepository) : ViewModel() {
         }
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
 
-    fun toggleDateSort() {
-        _isDateSortAscending.value = !_isDateSortAscending.value
+    fun cycleDateSort() {
+        val next = (_sortCycleState.value + 1) % 3
+        _sortCycleState.value = next
+        _isDateSortAscending.value = (next == 2)
     }
 
-    fun setDateSort(ascending: Boolean) {
-        _isDateSortAscending.value = ascending
+    fun resetDateSort() {
+        _sortCycleState.value = 0
+        _isDateSortAscending.value = false
+    }
+
+    fun toggleDateSort() {
+        cycleDateSort()
     }
 
     fun setSearchFilter(query: String) {

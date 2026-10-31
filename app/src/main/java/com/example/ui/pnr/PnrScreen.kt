@@ -66,6 +66,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -92,6 +93,7 @@ import com.example.ui.theme.NavyDark
 import com.example.ui.theme.NavyPrimary
 import com.example.ui.theme.NavySurface
 import com.example.ui.theme.NavySurfaceLight
+import kotlin.math.ceil
 import kotlinx.coroutines.delay
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -110,6 +112,20 @@ fun PnrScreen(
     var inputPnr by remember { mutableStateOf("") }
     var selectedRecordForDetail by remember { mutableStateOf<PnrRecord?>(null) }
     var recordToDelete by remember { mutableStateOf<PnrRecord?>(null) }
+
+    var currentPage by remember { mutableIntStateOf(1) }
+    val pageSize = 10
+    val totalRecords = pnrList.size
+    val totalPages = maxOf(1, ceil(totalRecords.toDouble() / pageSize).toInt())
+
+    LaunchedEffect(totalRecords) {
+        if (currentPage > totalPages) {
+            currentPage = totalPages
+        }
+        if (currentPage < 1) {
+            currentPage = 1
+        }
+    }
 
     val keyboardController = LocalSoftwareKeyboardController.current
 
@@ -144,29 +160,17 @@ fun PnrScreen(
                         Spacer(modifier = Modifier.width(10.dp))
                         Column {
                             Text(
-                                text = "Railway PNR Status",
+                                text = "PNR Status",
                                 style = MaterialTheme.typography.titleLarge,
                                 fontWeight = FontWeight.Bold,
                                 color = Color.White
                             )
                             Text(
-                                text = "Free Railway API Verification & Table",
+                                text = "Live Railway Verification & Table",
                                 style = MaterialTheme.typography.bodySmall,
                                 color = ChampagneGoldLight
                             )
                         }
-                    }
-                },
-                actions = {
-                    IconButton(
-                        onClick = { viewModel.toggleDateSort() },
-                        modifier = Modifier.testTag("toggle_date_sort_button")
-                    ) {
-                        Icon(
-                            imageVector = if (isDateSortAscending) Icons.Default.ArrowUpward else Icons.Default.ArrowDownward,
-                            contentDescription = "Sort by Date",
-                            tint = ChampagneGold
-                        )
                     }
                 },
                 colors = TopAppBarDefaults.topAppBarColors(
@@ -303,37 +307,6 @@ fun PnrScreen(
                                 Text("Fetch PNR & Add to Table", fontWeight = FontWeight.Bold)
                             }
                         }
-
-                        Spacer(modifier = Modifier.height(12.dp))
-
-                        // Quick Sample Buttons
-                        Text(
-                            text = "Quick Try Sample PNRs:",
-                            style = MaterialTheme.typography.labelSmall,
-                            color = Color.White.copy(alpha = 0.65f)
-                        )
-                        Spacer(modifier = Modifier.height(6.dp))
-                        Row(
-                            modifier = Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.spacedBy(8.dp)
-                        ) {
-                            SamplePnrPill(
-                                label = "Rajdhani (2456789012)",
-                                onClick = {
-                                    inputPnr = "2456789012"
-                                    viewModel.fetchAndSavePnr("2456789012")
-                                },
-                                modifier = Modifier.weight(1f)
-                            )
-                            SamplePnrPill(
-                                label = "Vande Bharat (8374659102)",
-                                onClick = {
-                                    inputPnr = "8374659102"
-                                    viewModel.fetchAndSavePnr("8374659102")
-                                },
-                                modifier = Modifier.weight(1f)
-                            )
-                        }
                     }
                 }
             }
@@ -388,7 +361,7 @@ fun PnrScreen(
                 }
             }
 
-            // Table Controls & Date Sorting Bar
+            // Table Header Bar (Renamed to PNR Status, manual date button removed)
             item {
                 Row(
                     modifier = Modifier.fillMaxWidth(),
@@ -397,56 +370,15 @@ fun PnrScreen(
                 ) {
                     Column {
                         Text(
-                            text = "PNR Status Ledger Table",
+                            text = "PNR Status",
                             style = MaterialTheme.typography.titleMedium,
                             fontWeight = FontWeight.Bold,
                             color = Color.White
                         )
                         Text(
-                            text = "${pnrList.size} tickets in database",
+                            text = "Total PNR Records: ${pnrList.size}",
                             style = MaterialTheme.typography.bodySmall,
                             color = ChampagneGoldLight
-                        )
-                    }
-
-                    // Date Sorting Controls
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        FilterChip(
-                            selected = isDateSortAscending,
-                            onClick = { viewModel.setDateSort(true) },
-                            label = {
-                                Text(
-                                    text = "Date 🔼 (Earliest)",
-                                    fontSize = 11.sp,
-                                    fontWeight = if (isDateSortAscending) FontWeight.Bold else FontWeight.Normal
-                                )
-                            },
-                            colors = FilterChipDefaults.filterChipColors(
-                                selectedContainerColor = ChampagneGold,
-                                selectedLabelColor = NavyDark,
-                                containerColor = NavySurfaceLight,
-                                labelColor = Color.White
-                            ),
-                            modifier = Modifier.testTag("sort_date_asc")
-                        )
-                        Spacer(modifier = Modifier.width(6.dp))
-                        FilterChip(
-                            selected = !isDateSortAscending,
-                            onClick = { viewModel.setDateSort(false) },
-                            label = {
-                                Text(
-                                    text = "Date 🔽 (Latest)",
-                                    fontSize = 11.sp,
-                                    fontWeight = if (!isDateSortAscending) FontWeight.Bold else FontWeight.Normal
-                                )
-                            },
-                            colors = FilterChipDefaults.filterChipColors(
-                                selectedContainerColor = ChampagneGold,
-                                selectedLabelColor = NavyDark,
-                                containerColor = NavySurfaceLight,
-                                labelColor = Color.White
-                            ),
-                            modifier = Modifier.testTag("sort_date_desc")
                         )
                     }
                 }
@@ -483,17 +415,21 @@ fun PnrScreen(
                 }
             }
 
-            // PNR Table View
+            // PNR Table View with Pagination (10 per page)
             item {
                 if (pnrList.isEmpty()) {
-                    EmptyPnrStateCard(onSampleClick = {
-                        viewModel.fetchAndSavePnr("2456789012")
-                    })
+                    EmptyPnrStateCard()
                 } else {
                     PnrTableView(
                         pnrList = pnrList,
+                        currentPage = currentPage,
+                        totalPages = totalPages,
+                        totalRecords = totalRecords,
+                        pageSize = pageSize,
+                        onPrevPage = { if (currentPage > 1) currentPage-- },
+                        onNextPage = { if (currentPage < totalPages) currentPage++ },
                         isDateSortAscending = isDateSortAscending,
-                        onToggleSort = { viewModel.toggleDateSort() },
+                        onToggleSort = { viewModel.cycleDateSort() },
                         onSelectRecord = { selectedRecordForDetail = it },
                         onRefreshRecord = { viewModel.refreshPnr(it) },
                         onDeleteRecord = { recordToDelete = it }
@@ -551,37 +487,24 @@ fun PnrScreen(
 }
 
 @Composable
-private fun SamplePnrPill(
-    label: String,
-    onClick: () -> Unit,
-    modifier: Modifier = Modifier
-) {
-    Surface(
-        shape = RoundedCornerShape(10.dp),
-        color = NavySurfaceLight,
-        border = BorderStroke(1.dp, ChampagneGold.copy(alpha = 0.4f)),
-        modifier = modifier.clickable(onClick = onClick)
-    ) {
-        Text(
-            text = label,
-            style = MaterialTheme.typography.labelSmall,
-            color = ChampagneGoldLight,
-            fontWeight = FontWeight.Medium,
-            textAlign = TextAlign.Center,
-            modifier = Modifier.padding(horizontal = 8.dp, vertical = 6.dp)
-        )
-    }
-}
-
-@Composable
 private fun PnrTableView(
     pnrList: List<PnrRecord>,
+    currentPage: Int,
+    totalPages: Int,
+    totalRecords: Int,
+    pageSize: Int,
+    onPrevPage: () -> Unit,
+    onNextPage: () -> Unit,
     isDateSortAscending: Boolean,
     onToggleSort: () -> Unit,
     onSelectRecord: (PnrRecord) -> Unit,
     onRefreshRecord: (PnrRecord) -> Unit,
     onDeleteRecord: (PnrRecord) -> Unit
 ) {
+    val pageRecords = remember(pnrList, currentPage, pageSize) {
+        pnrList.drop((currentPage - 1) * pageSize).take(pageSize)
+    }
+
     Card(
         modifier = Modifier
             .fillMaxWidth()
@@ -592,150 +515,233 @@ private fun PnrTableView(
     ) {
         val scrollState = rememberScrollState()
 
-        Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                .horizontalScroll(scrollState)
-        ) {
-            // Table Header Row
-            Row(
+        Column(modifier = Modifier.fillMaxWidth()) {
+            // Horizontal scroll container for the 6 exact columns
+            Column(
                 modifier = Modifier
-                    .background(NavyDark)
-                    .padding(vertical = 12.dp, horizontal = 14.dp),
-                verticalAlignment = Alignment.CenterVertically
+                    .fillMaxWidth()
+                    .horizontalScroll(scrollState)
             ) {
-                // Date Column with Interactive Sort Header
+                // Table Header Row: PNR, Date of Journey, Train, Boarding From - To, Status, Action
                 Row(
                     modifier = Modifier
-                        .width(130.dp)
-                        .clickable(onClick = onToggleSort),
+                        .background(NavyDark)
+                        .padding(vertical = 12.dp, horizontal = 14.dp),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
-                    Text(
-                        text = "JOURNEY DATE",
-                        style = MaterialTheme.typography.labelMedium,
-                        fontWeight = FontWeight.Bold,
-                        color = ChampagneGold
-                    )
-                    Spacer(modifier = Modifier.width(4.dp))
-                    Icon(
-                        imageVector = if (isDateSortAscending) Icons.Default.ArrowUpward else Icons.Default.ArrowDownward,
-                        contentDescription = "Sort direction",
-                        tint = ChampagneGold,
-                        modifier = Modifier.size(14.dp)
-                    )
+                    // Column 1: PNR
+                    TableHeaderCell(text = "PNR", width = 115.dp)
+
+                    // Column 2: Date of Journey (with 3-state sorting indicator)
+                    Row(
+                        modifier = Modifier
+                            .width(140.dp)
+                            .clickable(onClick = onToggleSort)
+                            .testTag("sort_date_header"),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Text(
+                            text = "Date of Journey",
+                            style = MaterialTheme.typography.labelMedium,
+                            fontWeight = FontWeight.Bold,
+                            color = ChampagneGold
+                        )
+                        Spacer(modifier = Modifier.width(4.dp))
+                        Icon(
+                            imageVector = if (isDateSortAscending) Icons.Default.ArrowUpward else Icons.Default.ArrowDownward,
+                            contentDescription = if (isDateSortAscending) "Sorted Oldest to Latest" else "Sorted Latest to Oldest",
+                            tint = ChampagneGold,
+                            modifier = Modifier.size(15.dp)
+                        )
+                    }
+
+                    // Column 3: Train
+                    TableHeaderCell(text = "Train", width = 160.dp)
+
+                    // Column 4: Boarding From - To
+                    TableHeaderCell(text = "Boarding From - To", width = 175.dp)
+
+                    // Column 5: Status
+                    TableHeaderCell(text = "Status", width = 100.dp)
+
+                    // Column 6: Action
+                    TableHeaderCell(text = "Action", width = 90.dp)
                 }
 
-                TableHeaderCell(text = "PNR NUMBER", width = 120.dp)
-                TableHeaderCell(text = "TRAIN", width = 160.dp)
-                TableHeaderCell(text = "ROUTE (FROM → TO)", width = 180.dp)
-                TableHeaderCell(text = "STATUS", width = 110.dp)
-                TableHeaderCell(text = "CLASS", width = 70.dp)
-                TableHeaderCell(text = "CHARTING", width = 120.dp)
-                TableHeaderCell(text = "ACTIONS", width = 100.dp)
+                HorizontalDivider(color = ChampagneGold.copy(alpha = 0.3f), thickness = 1.dp)
+
+                // Table Data Rows
+                pageRecords.forEachIndexed { index, record ->
+                    val rowBackground = if (index % 2 == 0) NavySurface else NavySurfaceLight.copy(alpha = 0.55f)
+
+                    Row(
+                        modifier = Modifier
+                            .background(rowBackground)
+                            .clickable { onSelectRecord(record) }
+                            .padding(vertical = 12.dp, horizontal = 14.dp)
+                            .testTag("pnr_row_${record.pnrNumber}"),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        // 1. PNR
+                        Text(
+                            text = record.pnrNumber,
+                            style = MaterialTheme.typography.bodyMedium,
+                            fontWeight = FontWeight.SemiBold,
+                            color = ChampagneGoldLight,
+                            modifier = Modifier.width(115.dp)
+                        )
+
+                        // 2. Date of Journey
+                        Text(
+                            text = record.journeyDate,
+                            style = MaterialTheme.typography.bodyMedium,
+                            fontWeight = FontWeight.Bold,
+                            color = Color.White,
+                            modifier = Modifier.width(140.dp)
+                        )
+
+                        // 3. Train
+                        Column(modifier = Modifier.width(160.dp)) {
+                            Text(
+                                text = record.trainNumber,
+                                style = MaterialTheme.typography.bodySmall,
+                                fontWeight = FontWeight.Bold,
+                                color = ChampagneGold
+                            )
+                            Text(
+                                text = record.trainName,
+                                style = MaterialTheme.typography.bodySmall,
+                                color = Color.White
+                            )
+                        }
+
+                        // 4. Boarding From - To
+                        Column(modifier = Modifier.width(175.dp)) {
+                            Text(
+                                text = "${record.fromStation} →",
+                                style = MaterialTheme.typography.bodySmall,
+                                fontWeight = FontWeight.Medium,
+                                color = Color.White.copy(alpha = 0.95f)
+                            )
+                            Text(
+                                text = record.toStation,
+                                style = MaterialTheme.typography.bodySmall,
+                                color = Color.White.copy(alpha = 0.75f)
+                            )
+                        }
+
+                        // 5. Status
+                        Box(modifier = Modifier.width(100.dp)) {
+                            PnrStatusBadge(status = record.currentStatus)
+                        }
+
+                        // 6. Action
+                        Row(
+                            modifier = Modifier.width(90.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(2.dp)
+                        ) {
+                            IconButton(
+                                onClick = { onRefreshRecord(record) },
+                                modifier = Modifier
+                                    .size(36.dp)
+                                    .testTag("refresh_pnr_${record.pnrNumber}")
+                            ) {
+                                Icon(
+                                    imageVector = Icons.Default.Refresh,
+                                    contentDescription = "Refresh PNR",
+                                    tint = ChampagneGold,
+                                    modifier = Modifier.size(16.dp)
+                                )
+                            }
+                            IconButton(
+                                onClick = { onDeleteRecord(record) },
+                                modifier = Modifier
+                                    .size(36.dp)
+                                    .testTag("delete_pnr_${record.pnrNumber}")
+                            ) {
+                                Icon(
+                                    imageVector = Icons.Default.Delete,
+                                    contentDescription = "Delete PNR",
+                                    tint = CrimsonUnpaid,
+                                    modifier = Modifier.size(16.dp)
+                                )
+                            }
+                        }
+                    }
+
+                    HorizontalDivider(color = Color.White.copy(alpha = 0.06f))
+                }
             }
 
-            HorizontalDivider(color = ChampagneGold.copy(alpha = 0.3f), thickness = 1.dp)
+            // Pagination Controls: 10 PNR Records Per Page
+            HorizontalDivider(color = ChampagneGold.copy(alpha = 0.25f), thickness = 1.dp)
 
-            // Table Data Rows
-            pnrList.forEachIndexed { index, record ->
-                val rowBackground = if (index % 2 == 0) NavySurface else NavySurfaceLight.copy(alpha = 0.6f)
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 14.dp, vertical = 10.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.SpaceBetween
+            ) {
+                Text(
+                    text = "Total PNR Records: $totalRecords",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = ChampagneGoldLight,
+                    fontWeight = FontWeight.Medium
+                )
 
                 Row(
-                    modifier = Modifier
-                        .background(rowBackground)
-                        .clickable { onSelectRecord(record) }
-                        .padding(vertical = 12.dp, horizontal = 14.dp)
-                        .testTag("pnr_row_${record.pnrNumber}"),
-                    verticalAlignment = Alignment.CenterVertically
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
-                    // Date
-                    Text(
-                        text = record.journeyDate,
-                        style = MaterialTheme.typography.bodyMedium,
-                        fontWeight = FontWeight.Bold,
-                        color = Color.White,
-                        modifier = Modifier.width(130.dp)
-                    )
-
-                    // PNR
-                    Text(
-                        text = record.pnrNumber,
-                        style = MaterialTheme.typography.bodyMedium,
-                        fontWeight = FontWeight.SemiBold,
-                        color = ChampagneGoldLight,
-                        modifier = Modifier.width(120.dp)
-                    )
-
-                    // Train
-                    Column(modifier = Modifier.width(160.dp)) {
-                        Text(
-                            text = "${record.trainNumber} - ${record.trainName}",
-                            style = MaterialTheme.typography.bodySmall,
-                            fontWeight = FontWeight.Bold,
-                            color = Color.White
-                        )
-                    }
-
-                    // Route
-                    Column(modifier = Modifier.width(180.dp)) {
-                        Text(
-                            text = "${record.fromStation} →",
-                            style = MaterialTheme.typography.bodySmall,
-                            color = Color.White.copy(alpha = 0.9f)
-                        )
-                        Text(
-                            text = record.toStation,
-                            style = MaterialTheme.typography.bodySmall,
-                            color = Color.White.copy(alpha = 0.7f)
-                        )
-                    }
-
-                    // Status Badge
-                    Box(modifier = Modifier.width(110.dp)) {
-                        PnrStatusBadge(status = record.currentStatus)
-                    }
-
-                    // Class
-                    Text(
-                        text = record.travelClass,
-                        style = MaterialTheme.typography.bodySmall,
-                        fontWeight = FontWeight.Bold,
-                        color = Color.White,
-                        modifier = Modifier.width(70.dp)
-                    )
-
-                    // Chart Status
-                    Text(
-                        text = record.chartStatus,
-                        style = MaterialTheme.typography.bodySmall,
-                        color = if (record.chartStatus == "Chart Prepared") EmeraldPaid else Color.White.copy(alpha = 0.6f),
-                        fontWeight = FontWeight.Medium,
-                        modifier = Modifier.width(120.dp)
-                    )
-
-                    // Actions
-                    Row(
-                        modifier = Modifier.width(100.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(4.dp)
+                    OutlinedButton(
+                        onClick = onPrevPage,
+                        enabled = currentPage > 1,
+                        shape = RoundedCornerShape(8.dp),
+                        contentPadding = PaddingValues(horizontal = 12.dp, vertical = 6.dp),
+                        colors = ButtonDefaults.outlinedButtonColors(
+                            contentColor = ChampagneGoldLight,
+                            disabledContentColor = Color.White.copy(alpha = 0.3f)
+                        ),
+                        border = BorderStroke(
+                            1.dp,
+                            if (currentPage > 1) ChampagneGold.copy(alpha = 0.5f) else Color.White.copy(alpha = 0.15f)
+                        ),
+                        modifier = Modifier
+                            .height(36.dp)
+                            .testTag("pnr_prev_page")
                     ) {
-                        IconButton(
-                            onClick = { onRefreshRecord(record) },
-                            modifier = Modifier.size(32.dp)
-                        ) {
-                            Icon(Icons.Default.Refresh, contentDescription = "Refresh", tint = ChampagneGold, modifier = Modifier.size(16.dp))
-                        }
-                        IconButton(
-                            onClick = { onDeleteRecord(record) },
-                            modifier = Modifier.size(32.dp)
-                        ) {
-                            Icon(Icons.Default.Delete, contentDescription = "Delete", tint = CrimsonUnpaid, modifier = Modifier.size(16.dp))
-                        }
+                        Text("Previous", style = MaterialTheme.typography.labelSmall)
+                    }
+
+                    Text(
+                        text = "Page $currentPage of $totalPages",
+                        style = MaterialTheme.typography.labelSmall,
+                        fontWeight = FontWeight.Bold,
+                        color = Color.White
+                    )
+
+                    OutlinedButton(
+                        onClick = onNextPage,
+                        enabled = currentPage < totalPages,
+                        shape = RoundedCornerShape(8.dp),
+                        contentPadding = PaddingValues(horizontal = 12.dp, vertical = 6.dp),
+                        colors = ButtonDefaults.outlinedButtonColors(
+                            contentColor = ChampagneGoldLight,
+                            disabledContentColor = Color.White.copy(alpha = 0.3f)
+                        ),
+                        border = BorderStroke(
+                            1.dp,
+                            if (currentPage < totalPages) ChampagneGold.copy(alpha = 0.5f) else Color.White.copy(alpha = 0.15f)
+                        ),
+                        modifier = Modifier
+                            .height(36.dp)
+                            .testTag("pnr_next_page")
+                    ) {
+                        Text("Next", style = MaterialTheme.typography.labelSmall)
                     }
                 }
-
-                HorizontalDivider(color = Color.White.copy(alpha = 0.05f))
             }
         }
     }
@@ -779,7 +785,7 @@ fun PnrStatusBadge(status: String) {
 }
 
 @Composable
-private fun EmptyPnrStateCard(onSampleClick: () -> Unit) {
+private fun EmptyPnrStateCard() {
     Surface(
         shape = RoundedCornerShape(18.dp),
         color = NavySurface,
@@ -818,20 +824,12 @@ private fun EmptyPnrStateCard(onSampleClick: () -> Unit) {
             )
 
             Text(
-                text = "Enter any 10-digit Indian Railway PNR above to fetch live status using the free railway API and list it in this sortable table.",
+                text = "Enter any 10-digit Indian Railway PNR number in the field above to fetch live status and display it in this table.",
                 style = MaterialTheme.typography.bodySmall,
                 color = Color.White.copy(alpha = 0.7f),
                 textAlign = TextAlign.Center,
-                modifier = Modifier.padding(top = 4.dp, bottom = 16.dp)
+                modifier = Modifier.padding(top = 6.dp)
             )
-
-            Button(
-                onClick = onSampleClick,
-                colors = ButtonDefaults.buttonColors(containerColor = ChampagneGold, contentColor = NavyDark),
-                shape = RoundedCornerShape(12.dp)
-            ) {
-                Text("Fetch Sample PNR: 2456789012", fontWeight = FontWeight.Bold)
-            }
         }
     }
 }

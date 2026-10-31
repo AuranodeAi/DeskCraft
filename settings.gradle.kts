@@ -22,6 +22,6 @@ dependencyResolutionManagement {
   }
 }
 
-rootProject.name = "NexDay"
+rootProject.name = "DeskCraft"
 
 include(":app")

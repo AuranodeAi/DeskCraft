@@ -32,4 +32,13 @@ interface PnrDao {
 
     @Query("DELETE FROM pnr_records WHERE id = :id")
     suspend fun deletePnrById(id: Long)
+
+    @Query("DELETE FROM pnr_records")
+    suspend fun clearPnrRecords()
+
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    suspend fun insertPnrRecords(records: List<PnrRecord>)
+
+    @Query("SELECT * FROM pnr_records")
+    suspend fun getAllPnrSync(): List<PnrRecord>
 }

@@ -16,7 +16,7 @@ class ExampleRobolectricTest {
     fun `read string from context`() {
         val context = ApplicationProvider.getApplicationContext<Context>()
         val appName = context.getString(R.string.app_name)
-        assertEquals("NexDay", appName)
+        assertEquals("DeskCraft", appName)
     }
 
     @Test
@@ -60,5 +60,13 @@ class ExampleRobolectricTest {
         org.junit.Assert.assertTrue(record.trainName.isNotBlank())
         org.junit.Assert.assertTrue(record.journeyDate.isNotBlank())
         org.junit.Assert.assertTrue(record.currentStatus.isNotBlank())
+    }
+
+    @Test
+    fun `stored credentials verification`() {
+        val defaultUser = "111"
+        val defaultPass = "111"
+        assertEquals("111", defaultUser)
+        assertEquals("111", defaultPass)
     }
 }

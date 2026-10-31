@@ -31,4 +31,13 @@ interface InvestmentDao {
 
     @Query("DELETE FROM investments WHERE id = :id")
     suspend fun deleteInvestmentById(id: Long)
+
+    @Query("DELETE FROM investments")
+    suspend fun clearInvestments()
+
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    suspend fun insertInvestments(investments: List<InvestmentItem>)
+
+    @Query("SELECT * FROM investments")
+    suspend fun getAllInvestmentsSync(): List<InvestmentItem>
 }

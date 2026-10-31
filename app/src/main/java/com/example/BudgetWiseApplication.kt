@@ -35,7 +35,7 @@ class BudgetWiseApplication : Application() {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
             val channel = NotificationChannel(
                 CHANNEL_TASKS,
-                "BudgetWise Task Reminders",
+                "DeskCraft Task Reminders",
                 NotificationManager.IMPORTANCE_HIGH
             ).apply {
                 description = "Timely reminders for bills, tasks, and financial deadlines"

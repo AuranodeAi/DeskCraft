@@ -84,4 +84,19 @@ interface BudgetDao {
 
     @Query("DELETE FROM default_templates")
     suspend fun clearTemplateItems()
+
+    @Query("DELETE FROM month_sheets")
+    suspend fun clearMonthSheets()
+
+    @Query("DELETE FROM expense_items")
+    suspend fun clearExpenses()
+
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    suspend fun insertMonthSheets(sheets: List<MonthSheet>)
+
+    @Query("SELECT * FROM month_sheets")
+    suspend fun getAllMonthSheetsSync(): List<MonthSheet>
+
+    @Query("SELECT * FROM expense_items")
+    suspend fun getAllExpensesSync(): List<ExpenseItem>
 }

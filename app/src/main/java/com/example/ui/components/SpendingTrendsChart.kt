@@ -336,7 +336,7 @@ private fun TrendBarChartContent(
                 val chartHeight = size.height - 35f // leave room for month labels
                 val count = trendPoints.size
                 val itemWidth = size.width / count
-                val barWidth = (itemWidth * 0.42f).coerceIn(24f, 48f)
+                val barWidth = (itemWidth * 0.55f).coerceIn(12f, 32f)
 
                 // 1. Draw subtle horizontal grid guidelines
                 val gridSteps = 3
@@ -386,10 +386,10 @@ private fun TrendBarChartContent(
 
                     // Background slot pillar (light navy)
                     drawRoundRect(
-                        color = NavySurfaceLight.copy(alpha = 0.5f),
+                        color = NavySurfaceLight.copy(alpha = 0.35f),
                         topLeft = Offset(centerX - (barWidth / 2f), 0f),
                         size = Size(barWidth, chartHeight),
-                        cornerRadius = CornerRadius(8f, 8f)
+                        cornerRadius = CornerRadius(4f, 4f)
                     )
 
                     // Draw actual Expense Bar
@@ -398,7 +398,7 @@ private fun TrendBarChartContent(
                             brush = barBrush,
                             topLeft = Offset(centerX - (barWidth / 2f), barTop),
                             size = Size(barWidth, barHeight),
-                            cornerRadius = CornerRadius(8f, 8f)
+                            cornerRadius = CornerRadius(4f, 4f)
                         )
                     }
 
@@ -406,29 +406,29 @@ private fun TrendBarChartContent(
                     if (point.targetBudget > 0) {
                         val limitRatio = (point.targetBudget / maxVal).toFloat().coerceIn(0f, 1f)
                         val limitY = chartHeight * (1f - limitRatio)
-                        val lineSpan = barWidth * 1.5f
+                        val lineSpan = barWidth * 1.3f
 
                         // Gold Budget Ceiling Target Cap
                         drawLine(
                             color = ChampagneGoldLight,
                             start = Offset(centerX - (lineSpan / 2f), limitY),
                             end = Offset(centerX + (lineSpan / 2f), limitY),
-                            strokeWidth = 3f
+                            strokeWidth = 2.5f
                         )
 
                         // Subtle limit indicator tick
                         drawCircle(
                             color = ChampagneGold,
-                            radius = 3.5f,
+                            radius = 2.5f,
                             center = Offset(centerX, limitY)
                         )
                     }
 
-                    // 4. Draw Month Text Label
+                    // 4. Draw Month Text Label (Jan to Dec)
                     drawContext.canvas.nativeCanvas.apply {
                         val textPaint = android.graphics.Paint().apply {
                             color = if (isSelected) ChampagneGoldLight.toArgb() else android.graphics.Color.argb(160, 255, 255, 255)
-                            textSize = 30f
+                            textSize = if (count > 8) 22f else 30f
                             textAlign = android.graphics.Paint.Align.CENTER
                             isFakeBoldText = isSelected
                         }

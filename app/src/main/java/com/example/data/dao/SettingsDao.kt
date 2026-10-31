@@ -17,4 +17,10 @@ interface SettingsDao {
 
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun insertOrUpdateSetting(setting: UserSetting)
+
+    @Query("SELECT * FROM user_settings")
+    suspend fun getAllSettingsSync(): List<UserSetting>
+
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    suspend fun insertSettings(settings: List<UserSetting>)
 }
