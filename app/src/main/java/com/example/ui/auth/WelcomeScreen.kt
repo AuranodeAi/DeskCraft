@@ -29,6 +29,7 @@ import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.Key
 import androidx.compose.material.icons.filled.Lock
 import androidx.compose.material.icons.filled.Person
+import androidx.compose.material.icons.filled.Security
 import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material.icons.filled.Visibility
 import androidx.compose.material.icons.filled.VisibilityOff
@@ -51,6 +52,7 @@ import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
@@ -73,6 +75,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.data.repository.BudgetWiseRepository
 import com.example.ui.components.AnimatedDeskCraftIcon
+import com.example.ui.components.VoiceInputIconButton
 import com.example.ui.theme.ChampagneGold
 import com.example.ui.theme.ChampagneGoldLight
 import com.example.ui.theme.CrimsonLight
@@ -81,7 +84,7 @@ import com.example.ui.theme.EmeraldPaid
 import com.example.ui.theme.NavyDark
 import com.example.ui.theme.NavyPrimary
 import com.example.ui.theme.NavySurface
-import com.example.ui.theme.NavySurfaceLight
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 
 @Composable
@@ -100,41 +103,67 @@ fun WelcomeScreen(
     var rememberCredentials by remember { mutableStateOf(true) }
     var errorMessage by remember { mutableStateOf<String?>(null) }
     var successNotification by remember { mutableStateOf<String?>(null) }
-
-    var storedExpectedUsername by remember { mutableStateOf("111") }
-    var storedExpectedPassword by remember { mutableStateOf("111") }
+    var isDefaultCreds by remember { mutableStateOf(false) }
+    var lockoutSeconds by remember { mutableLongStateOf(0L) }
     var showChangeCredentialsDialog by remember { mutableStateOf(false) }
 
-    // Load stored credentials and saved fields from repository
+    // Load encrypted remembered credentials and lockout status cleanly
     LaunchedEffect(repository) {
         if (repository != null) {
+            lockoutSeconds = repository.getRemainingLockoutSeconds()
+            isDefaultCreds = repository.isUsingDefaultCredentials()
             val remembered = repository.isRememberCredentials()
             rememberCredentials = remembered
-            storedExpectedUsername = repository.getStoredUsername()
-            storedExpectedPassword = repository.getStoredPassword()
             if (remembered) {
-                username = repository.getSavedUsername().ifBlank { storedExpectedUsername }
-                password = repository.getSavedPassword().ifBlank { storedExpectedPassword }
+                val savedU = repository.getSavedUsername()
+                val savedP = repository.getSavedPassword()
+                if (savedU.isNotBlank()) username = savedU
+                if (savedP.isNotBlank()) password = savedP
             }
-        } else {
-            username = "111"
-            password = "111"
+        }
+    }
+
+    // Countdown timer during brute-force cooldown
+    LaunchedEffect(lockoutSeconds) {
+        if (lockoutSeconds > 0L) {
+            delay(1000L)
+            lockoutSeconds = (lockoutSeconds - 1L).coerceAtLeast(0L)
         }
     }
 
     fun performLogin() {
         keyboardController?.hide()
+        if (lockoutSeconds > 0L) {
+            errorMessage = "Too many failed attempts. Please wait ${lockoutSeconds}s before trying again."
+            return
+        }
         val inputUser = username.trim()
         val inputPass = password.trim()
+        if (inputUser.isEmpty() || inputPass.isEmpty()) {
+            errorMessage = "Please enter both username and password."
+            return
+        }
 
-        if (inputUser == storedExpectedUsername && inputPass == storedExpectedPassword) {
-            errorMessage = null
-            coroutineScope.launch {
+        coroutineScope.launch {
+            val verified = if (repository != null) {
+                repository.verifyCredentials(inputUser, inputPass)
+            } else {
+                inputUser == "111" && inputPass == "111"
+            }
+
+            if (verified) {
+                errorMessage = null
                 repository?.setRememberCredentials(rememberCredentials, inputUser, inputPass)
                 onLoginSuccess()
+            } else {
+                val remaining = repository?.getRemainingLockoutSeconds() ?: 0L
+                lockoutSeconds = remaining
+                errorMessage = if (remaining > 0L) {
+                    "Too many failed login attempts. Vault locked for ${remaining}s."
+                } else {
+                    "Invalid username or password. Please verify your credentials."
+                }
             }
-        } else {
-            errorMessage = "Invalid credentials. Stored Username is '$storedExpectedUsername'. Use 'Store / Change Credentials' below if needed."
         }
     }
 
@@ -163,7 +192,6 @@ fun WelcomeScreen(
         ) {
             Spacer(modifier = Modifier.height(28.dp))
 
-            // DeskCraft Animated 3D Emblem Crest
             AnimatedDeskCraftIcon(
                 size = 112.dp,
                 showAura = true,
@@ -172,7 +200,6 @@ fun WelcomeScreen(
 
             Spacer(modifier = Modifier.height(18.dp))
 
-            // DeskCraft App Brand Name & Horizon Tagline
             Text(
                 text = "DeskCraft",
                 style = MaterialTheme.typography.displayLarge,
@@ -182,17 +209,16 @@ fun WelcomeScreen(
             )
 
             Text(
-                text = "YOUR DAILY PRODUCTIVITY & WEALTH PLATFORM",
+                text = "ENCRYPTED PERSONAL FINANCE & PRODUCTIVITY VAULT",
                 style = MaterialTheme.typography.labelSmall,
                 color = ChampagneGoldLight,
-                letterSpacing = 1.6.sp,
+                letterSpacing = 1.4.sp,
                 fontWeight = FontWeight.Bold,
                 textAlign = TextAlign.Center
             )
 
             Spacer(modifier = Modifier.height(24.dp))
 
-            // Luxury Glassmorphic Sign In Card
             Card(
                 modifier = Modifier
                     .fillMaxWidth()
@@ -225,13 +251,12 @@ fun WelcomeScreen(
                     )
 
                     Text(
-                        text = "Access your executive dashboard, budget ledger, task tracker, and railway PNR ledger.",
+                        text = "Your budget, investments, tasks, and PNR records are internally encrypted with AES-256-GCM.",
                         style = MaterialTheme.typography.bodySmall,
                         color = Color.White.copy(alpha = 0.75f),
-                        modifier = Modifier.padding(top = 4.dp, bottom = 20.dp)
+                        modifier = Modifier.padding(top = 4.dp, bottom = 18.dp)
                     )
 
-                    // Success Notification
                     AnimatedVisibility(
                         visible = successNotification != null,
                         enter = fadeIn(),
@@ -261,7 +286,7 @@ fun WelcomeScreen(
                         }
                     }
 
-                    // Username Input
+                    // Username Input (with Voice Input option)
                     OutlinedTextField(
                         value = username,
                         onValueChange = {
@@ -270,9 +295,19 @@ fun WelcomeScreen(
                             successNotification = null
                         },
                         label = { Text("Username") },
-                        placeholder = { Text(storedExpectedUsername) },
+                        placeholder = { Text("Enter username") },
                         leadingIcon = {
                             Icon(Icons.Default.Person, contentDescription = null, tint = ChampagneGold)
+                        },
+                        trailingIcon = {
+                            VoiceInputIconButton(
+                                prompt = "Speak your username",
+                                onResult = { spoken ->
+                                    username = spoken.replace(" ", "")
+                                    errorMessage = null
+                                },
+                                testTagName = "voice_username_button"
+                            )
                         },
                         singleLine = true,
                         keyboardOptions = KeyboardOptions(
@@ -294,7 +329,7 @@ fun WelcomeScreen(
 
                     Spacer(modifier = Modifier.height(14.dp))
 
-                    // Password Input
+                    // Password Input (no voice mic on password for audio privacy)
                     OutlinedTextField(
                         value = password,
                         onValueChange = {
@@ -338,7 +373,6 @@ fun WelcomeScreen(
 
                     Spacer(modifier = Modifier.height(10.dp))
 
-                    // Option: Store & Remember Username and Password
                     Row(
                         modifier = Modifier
                             .fillMaxWidth()
@@ -358,16 +392,15 @@ fun WelcomeScreen(
                         )
                         Spacer(modifier = Modifier.width(6.dp))
                         Text(
-                            text = "Store & remember credentials on this device",
+                            text = "Remember credentials (Keystore encrypted)",
                             style = MaterialTheme.typography.bodySmall,
                             color = Color.White.copy(alpha = 0.85f),
                             fontWeight = FontWeight.Medium
                         )
                     }
 
-                    // Error Message
                     AnimatedVisibility(
-                        visible = errorMessage != null,
+                        visible = errorMessage != null || lockoutSeconds > 0L,
                         enter = fadeIn(),
                         exit = fadeOut()
                     ) {
@@ -379,7 +412,11 @@ fun WelcomeScreen(
                                 .padding(top = 8.dp)
                         ) {
                             Text(
-                                text = errorMessage ?: "",
+                                text = if (lockoutSeconds > 0L) {
+                                    "Vault temporarily locked due to failed attempts. Try again in ${lockoutSeconds}s."
+                                } else {
+                                    errorMessage ?: ""
+                                },
                                 color = CrimsonUnpaid,
                                 style = MaterialTheme.typography.bodySmall,
                                 fontWeight = FontWeight.SemiBold,
@@ -390,9 +427,9 @@ fun WelcomeScreen(
 
                     Spacer(modifier = Modifier.height(16.dp))
 
-                    // Sign In Button
                     Button(
                         onClick = { performLogin() },
+                        enabled = lockoutSeconds == 0L,
                         colors = ButtonDefaults.buttonColors(
                             containerColor = ChampagneGold,
                             contentColor = NavyDark
@@ -406,7 +443,7 @@ fun WelcomeScreen(
                         Icon(Icons.Default.Key, contentDescription = null, modifier = Modifier.size(18.dp))
                         Spacer(modifier = Modifier.width(8.dp))
                         Text(
-                            text = "Sign In to DeskCraft",
+                            text = if (lockoutSeconds > 0L) "Locked (${lockoutSeconds}s)" else "Unlock DeskCraft Vault",
                             style = MaterialTheme.typography.titleMedium,
                             fontWeight = FontWeight.Bold
                         )
@@ -414,7 +451,6 @@ fun WelcomeScreen(
 
                     Spacer(modifier = Modifier.height(12.dp))
 
-                    // Option to Store / Change Custom Username & Password
                     OutlinedButton(
                         onClick = { showChangeCredentialsDialog = true },
                         shape = RoundedCornerShape(14.dp),
@@ -428,50 +464,51 @@ fun WelcomeScreen(
                         Icon(Icons.Default.Settings, contentDescription = null, modifier = Modifier.size(16.dp))
                         Spacer(modifier = Modifier.width(6.dp))
                         Text(
-                            text = "Store / Change Username & Password",
+                            text = "Change Username & Password",
                             style = MaterialTheme.typography.bodySmall,
                             fontWeight = FontWeight.SemiBold
                         )
                     }
 
-                    Spacer(modifier = Modifier.height(10.dp))
-
-                    // Quick-fill default button (111 / 111)
-                    TextButton(
-                        onClick = {
-                            username = storedExpectedUsername
-                            password = storedExpectedPassword
-                            performLogin()
-                        },
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .testTag("quick_fill_demo_button")
-                    ) {
-                        Text(
-                            text = "Auto-Fill Stored Credentials ($storedExpectedUsername / $storedExpectedPassword)",
-                            style = MaterialTheme.typography.bodySmall,
-                            color = ChampagneGold.copy(alpha = 0.9f)
-                        )
+                    // Show first-run default helper ONLY before user sets a custom password
+                    if (isDefaultCreds) {
+                        Spacer(modifier = Modifier.height(8.dp))
+                        TextButton(
+                            onClick = {
+                                username = "111"
+                                password = "111"
+                                performLogin()
+                            },
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .testTag("quick_fill_demo_button")
+                        ) {
+                            Text(
+                                text = "First-Run Sign In (Default) • Set a custom password in Settings",
+                                style = MaterialTheme.typography.bodySmall,
+                                color = ChampagneGold.copy(alpha = 0.9f),
+                                textAlign = TextAlign.Center
+                            )
+                        }
                     }
                 }
             }
 
-            Spacer(modifier = Modifier.height(24.dp))
+            Spacer(modifier = Modifier.height(22.dp))
 
-            // Security assurance footer
             Row(
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.Center
             ) {
                 Icon(
-                    imageVector = Icons.Default.Lock,
+                    imageVector = Icons.Default.Security,
                     contentDescription = null,
                     tint = EmeraldPaid,
-                    modifier = Modifier.size(14.dp)
+                    modifier = Modifier.size(15.dp)
                 )
                 Spacer(modifier = Modifier.width(6.dp))
                 Text(
-                    text = "DeskCraft • 100% Offline & Private Local Room Storage",
+                    text = "AES-256 Keystore Encrypted • PBKDF2 Auth • Anti-Capture Active",
                     style = MaterialTheme.typography.bodySmall,
                     color = Color.White.copy(alpha = 0.65f),
                     textAlign = TextAlign.Center
@@ -482,13 +519,14 @@ fun WelcomeScreen(
         }
     }
 
-    // Dialog: Store & Update Username & Password
+    // Verified Change Credentials Dialog (Requires current password verification!)
     if (showChangeCredentialsDialog) {
-        var newUsernameInput by remember { mutableStateOf(storedExpectedUsername) }
+        var currentPasswordInput by remember { mutableStateOf("") }
+        var newUsernameInput by remember { mutableStateOf("") }
         var newPasswordInput by remember { mutableStateOf("") }
         var confirmPasswordInput by remember { mutableStateOf("") }
         var dialogError by remember { mutableStateOf<String?>(null) }
-        var showNewPass by remember { mutableStateOf(false) }
+        var showPassFields by remember { mutableStateOf(false) }
 
         AlertDialog(
             onDismissRequest = { showChangeCredentialsDialog = false },
@@ -496,15 +534,36 @@ fun WelcomeScreen(
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Icon(Icons.Default.Key, contentDescription = null, tint = ChampagneGold)
                     Spacer(modifier = Modifier.width(8.dp))
-                    Text("Store Username & Password", fontWeight = FontWeight.Bold, color = Color.White)
+                    Text("Update Vault Credentials", fontWeight = FontWeight.Bold, color = Color.White)
                 }
             },
             text = {
                 Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                     Text(
-                        text = "Set a custom username and password. These credentials will be stored securely in DeskCraft's local Room database.",
+                        text = "Verify your current password before setting a new username and password. Passwords are salted and hashed with PBKDF2-HMAC-SHA256.",
                         style = MaterialTheme.typography.bodySmall,
                         color = Color.White.copy(alpha = 0.75f)
+                    )
+
+                    OutlinedTextField(
+                        value = currentPasswordInput,
+                        onValueChange = {
+                            currentPasswordInput = it
+                            dialogError = null
+                        },
+                        label = { Text("Current Password") },
+                        singleLine = true,
+                        visualTransformation = if (showPassFields) VisualTransformation.None else PasswordVisualTransformation(),
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .testTag("dialog_current_password"),
+                        colors = OutlinedTextFieldDefaults.colors(
+                            focusedBorderColor = ChampagneGold,
+                            focusedLabelColor = ChampagneGold,
+                            unfocusedBorderColor = Color.White.copy(alpha = 0.3f),
+                            focusedTextColor = Color.White,
+                            unfocusedTextColor = Color.White
+                        )
                     )
 
                     OutlinedTextField(
@@ -515,6 +574,13 @@ fun WelcomeScreen(
                         },
                         label = { Text("New Username") },
                         singleLine = true,
+                        trailingIcon = {
+                            VoiceInputIconButton(
+                                prompt = "Speak new username",
+                                onResult = { spoken -> newUsernameInput = spoken.replace(" ", "") },
+                                testTagName = "voice_new_username_button"
+                            )
+                        },
                         modifier = Modifier
                             .fillMaxWidth()
                             .testTag("dialog_new_username"),
@@ -533,14 +599,14 @@ fun WelcomeScreen(
                             newPasswordInput = it
                             dialogError = null
                         },
-                        label = { Text("New Password") },
+                        label = { Text("New Password (min 4 chars)") },
                         singleLine = true,
-                        visualTransformation = if (showNewPass) VisualTransformation.None else PasswordVisualTransformation(),
+                        visualTransformation = if (showPassFields) VisualTransformation.None else PasswordVisualTransformation(),
                         trailingIcon = {
-                            IconButton(onClick = { showNewPass = !showNewPass }) {
+                            IconButton(onClick = { showPassFields = !showPassFields }) {
                                 Icon(
-                                    imageVector = if (showNewPass) Icons.Default.VisibilityOff else Icons.Default.Visibility,
-                                    contentDescription = null,
+                                    imageVector = if (showPassFields) Icons.Default.VisibilityOff else Icons.Default.Visibility,
+                                    contentDescription = "Toggle password visibility",
                                     tint = ChampagneGoldLight
                                 )
                             }
@@ -565,7 +631,7 @@ fun WelcomeScreen(
                         },
                         label = { Text("Confirm New Password") },
                         singleLine = true,
-                        visualTransformation = if (showNewPass) VisualTransformation.None else PasswordVisualTransformation(),
+                        visualTransformation = if (showPassFields) VisualTransformation.None else PasswordVisualTransformation(),
                         modifier = Modifier
                             .fillMaxWidth()
                             .testTag("dialog_confirm_password"),
@@ -591,15 +657,20 @@ fun WelcomeScreen(
             confirmButton = {
                 Button(
                     onClick = {
+                        val cleanCurrent = currentPasswordInput.trim()
                         val cleanUser = newUsernameInput.trim()
                         val cleanPass = newPasswordInput.trim()
 
-                        if (cleanUser.isBlank()) {
-                            dialogError = "Username cannot be empty."
+                        if (cleanCurrent.isBlank()) {
+                            dialogError = "Please enter your current password to verify."
                             return@Button
                         }
-                        if (cleanPass.isBlank()) {
-                            dialogError = "Password cannot be empty."
+                        if (cleanUser.isBlank()) {
+                            dialogError = "New username cannot be empty."
+                            return@Button
+                        }
+                        if (cleanPass.length < 4) {
+                            dialogError = "Password must be at least 4 characters."
                             return@Button
                         }
                         if (cleanPass != confirmPasswordInput.trim()) {
@@ -608,20 +679,24 @@ fun WelcomeScreen(
                         }
 
                         coroutineScope.launch {
+                            val currentValid = repository?.verifyCurrentPasswordOnly(cleanCurrent) ?: false
+                            if (!currentValid) {
+                                dialogError = "Current password is incorrect."
+                                return@launch
+                            }
                             repository?.updateAuthCredentials(cleanUser, cleanPass)
-                            storedExpectedUsername = cleanUser
-                            storedExpectedPassword = cleanPass
+                            isDefaultCreds = repository?.isUsingDefaultCredentials() ?: false
                             username = cleanUser
-                            password = cleanPass
+                            password = ""
                             showChangeCredentialsDialog = false
-                            successNotification = "Username & password stored successfully! You can now sign in with your new credentials."
-                            Toast.makeText(context, "Credentials stored successfully", Toast.LENGTH_SHORT).show()
+                            successNotification = "Vault credentials updated and salted-hashed securely!"
+                            Toast.makeText(context, "Credentials securely updated", Toast.LENGTH_SHORT).show()
                         }
                     },
                     colors = ButtonDefaults.buttonColors(containerColor = ChampagneGold, contentColor = NavyDark),
                     modifier = Modifier.testTag("save_stored_credentials_button")
                 ) {
-                    Text("Save & Store Credentials", fontWeight = FontWeight.Bold)
+                    Text("Update Securely", fontWeight = FontWeight.Bold)
                 }
             },
             dismissButton = {

@@ -2,6 +2,7 @@ package com.example.ui.components
 
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
@@ -9,11 +10,17 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.LinearProgressIndicator
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.BookmarkAdded
+import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -36,6 +43,12 @@ import com.example.ui.theme.NavyDark
 import com.example.ui.theme.NavyPrimary
 import com.example.ui.theme.NavySurfaceLight
 
+// Consistent fintech palette shared across ExecutiveSummaryCard and SpendingTrendsChart
+internal val FintechCyanExpense = Color(0xFF38BDF8)
+internal val FintechEmeraldSavings = Color(0xFF10B981)
+internal val FintechCoralPending = Color(0xFFF43F5E)
+internal val FintechGoldBudget = Color(0xFFE8C878)
+
 @Composable
 fun ExecutiveSummaryCard(
     sheetTitle: String,
@@ -46,20 +59,35 @@ fun ExecutiveSummaryCard(
     currencySymbol: String,
     paidCount: Int,
     totalCount: Int,
+    savingsAmount: Double = 0.0,
+    isDefaultTemplate: Boolean = false,
     modifier: Modifier = Modifier
 ) {
-    val progress = if (totalExpenses > 0) {
+    val settledProgress = if (totalExpenses > 0) {
         (paidAmount / totalExpenses).toFloat().coerceIn(0f, 1f)
-    } else {
-        0f
-    }
-    val animatedProgress by animateFloatAsState(
-        targetValue = progress,
-        animationSpec = tween(durationMillis = 600),
-        label = "budget_progress"
-    )
+    } else 0f
 
-    val percentInt = (progress * 100).toInt()
+    val denom = maxOf(targetBudget, totalExpenses, 1.0)
+    val paidLivingRaw = (paidAmount - savingsAmount).coerceAtLeast(0.0)
+    val savingsShare by animateFloatAsState(
+        targetValue = (savingsAmount / denom).toFloat().coerceIn(0f, 1f),
+        animationSpec = tween(durationMillis = 700),
+        label = "savings_share"
+    )
+    val paidLivingShare by animateFloatAsState(
+        targetValue = (paidLivingRaw / denom).toFloat().coerceIn(0f, 1f),
+        animationSpec = tween(durationMillis = 700),
+        label = "paid_living_share"
+    )
+    val unpaidShare by animateFloatAsState(
+        targetValue = (unpaidAmount / denom).toFloat().coerceIn(0f, 1f),
+        animationSpec = tween(durationMillis = 700),
+        label = "unpaid_share"
+    )
+    val headroomShare = (1f - (savingsShare + paidLivingShare + unpaidShare)).coerceAtLeast(0f)
+
+    val percentSettled = (settledProgress * 100).toInt()
+    val budgetUsedPercent = if (targetBudget > 0) ((totalExpenses / targetBudget) * 100).toInt() else 0
 
     Surface(
         modifier = modifier
@@ -69,7 +97,7 @@ fun ExecutiveSummaryCard(
             .border(
                 width = 1.dp,
                 brush = Brush.linearGradient(
-                    listOf(ChampagneGold.copy(alpha = 0.6f), Color.Transparent, ChampagneGold.copy(alpha = 0.2f))
+                    listOf(ChampagneGold.copy(alpha = 0.65f), Color.Transparent, FintechCyanExpense.copy(alpha = 0.35f))
                 ),
                 shape = RoundedCornerShape(22.dp)
             ),
@@ -93,16 +121,50 @@ fun ExecutiveSummaryCard(
                 Row(
                     modifier = Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.SpaceBetween,
-                    verticalAlignment = Alignment.CenterVertically
+                    verticalAlignment = Alignment.Top
                 ) {
-                    Column {
-                        Text(
-                            text = "BUDGET SUMMARY",
-                            style = MaterialTheme.typography.labelSmall,
-                            color = ChampagneGoldLight,
-                            letterSpacing = 1.5.sp,
-                            fontWeight = FontWeight.Bold
-                        )
+                    Column(modifier = Modifier.weight(1f)) {
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(8.dp)
+                        ) {
+                            Text(
+                                text = "BUDGET SUMMARY",
+                                style = MaterialTheme.typography.labelSmall,
+                                color = ChampagneGoldLight,
+                                letterSpacing = 1.5.sp,
+                                fontWeight = FontWeight.Bold
+                            )
+                            if (isDefaultTemplate) {
+                                Surface(
+                                    shape = RoundedCornerShape(8.dp),
+                                    color = ChampagneGold.copy(alpha = 0.18f),
+                                    border = BorderStroke(1.dp, ChampagneGold.copy(alpha = 0.55f)),
+                                    modifier = Modifier.testTag("default_template_badge")
+                                ) {
+                                    Row(
+                                        verticalAlignment = Alignment.CenterVertically,
+                                        modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp)
+                                    ) {
+                                        Icon(
+                                            imageVector = Icons.Default.BookmarkAdded,
+                                            contentDescription = "Default Template Active",
+                                            tint = ChampagneGold,
+                                            modifier = Modifier.size(11.dp)
+                                        )
+                                        Spacer(modifier = Modifier.width(3.dp))
+                                        Text(
+                                            text = "DEFAULT TEMPLATE",
+                                            style = MaterialTheme.typography.labelSmall,
+                                            fontSize = 9.sp,
+                                            fontWeight = FontWeight.Bold,
+                                            color = ChampagneGoldLight
+                                        )
+                                    }
+                                }
+                            }
+                        }
+                        Spacer(modifier = Modifier.height(2.dp))
                         Text(
                             text = sheetTitle,
                             style = MaterialTheme.typography.titleLarge,
@@ -115,54 +177,92 @@ fun ExecutiveSummaryCard(
                         Surface(
                             shape = RoundedCornerShape(12.dp),
                             color = NavySurfaceLight,
-                            border = androidx.compose.foundation.BorderStroke(1.dp, ChampagneGold.copy(alpha = 0.3f))
+                            border = BorderStroke(1.dp, FintechGoldBudget.copy(alpha = 0.4f))
                         ) {
-                            Text(
-                                text = "Budget: ${CurrencyFormatter.formatCompact(targetBudget, currencySymbol)}",
-                                modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp),
-                                style = MaterialTheme.typography.labelMedium,
-                                color = ChampagneGoldLight,
-                                fontWeight = FontWeight.SemiBold
-                            )
+                            Column(
+                                horizontalAlignment = Alignment.End,
+                                modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp)
+                            ) {
+                                Text(
+                                    text = "Limit: ${CurrencyFormatter.formatCompact(targetBudget, currencySymbol)}",
+                                    style = MaterialTheme.typography.labelMedium,
+                                    color = ChampagneGoldLight,
+                                    fontWeight = FontWeight.Bold
+                                )
+                                Text(
+                                    text = "$budgetUsedPercent% allocated",
+                                    style = MaterialTheme.typography.labelSmall,
+                                    fontSize = 10.sp,
+                                    color = if (budgetUsedPercent > 100) FintechCoralPending else Color.White.copy(alpha = 0.7f)
+                                )
+                            }
                         }
                     }
                 }
 
-                Spacer(modifier = Modifier.height(18.dp))
+                Spacer(modifier = Modifier.height(16.dp))
 
                 // 3 Pillar Summary Grid
                 Row(
                     modifier = Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.spacedBy(10.dp)
                 ) {
-                    // Total Expenses
                     SummaryMetricBox(
                         title = "TOTAL",
                         amountText = CurrencyFormatter.format(totalExpenses, currencySymbol),
-                        accentColor = ChampagneGoldLight,
+                        accentColor = FintechGoldBudget,
                         modifier = Modifier.weight(1f)
                     )
 
-                    // Paid
                     SummaryMetricBox(
                         title = "PAID",
                         amountText = CurrencyFormatter.format(paidAmount, currencySymbol),
-                        accentColor = EmeraldPaid,
+                        accentColor = FintechCyanExpense,
                         modifier = Modifier.weight(1f)
                     )
 
-                    // Remaining / Unpaid
                     SummaryMetricBox(
-                        title = "REMAINING",
+                        title = "PENDING",
                         amountText = CurrencyFormatter.format(unpaidAmount, currencySymbol),
-                        accentColor = CrimsonUnpaid,
+                        accentColor = FintechCoralPending,
                         modifier = Modifier.weight(1f)
                     )
                 }
 
-                Spacer(modifier = Modifier.height(18.dp))
+                if (savingsAmount > 0.0) {
+                    Spacer(modifier = Modifier.height(10.dp))
+                    Surface(
+                        shape = RoundedCornerShape(10.dp),
+                        color = FintechEmeraldSavings.copy(alpha = 0.14f),
+                        border = BorderStroke(1.dp, FintechEmeraldSavings.copy(alpha = 0.35f)),
+                        modifier = Modifier.fillMaxWidth()
+                    ) {
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(horizontal = 12.dp, vertical = 7.dp),
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Text(
+                                text = "Dedicated Savings Allocation",
+                                style = MaterialTheme.typography.labelMedium,
+                                color = FintechEmeraldSavings,
+                                fontWeight = FontWeight.SemiBold
+                            )
+                            Text(
+                                text = CurrencyFormatter.format(savingsAmount, currencySymbol),
+                                style = MaterialTheme.typography.labelLarge,
+                                color = Color.White,
+                                fontWeight = FontWeight.Bold
+                            )
+                        }
+                    }
+                }
 
-                // Progress Bar & Percentage
+                Spacer(modifier = Modifier.height(16.dp))
+
+                // Multi-segment Animated Allocation Bar
                 Column(modifier = Modifier.fillMaxWidth()) {
                     Row(
                         modifier = Modifier.fillMaxWidth(),
@@ -170,12 +270,12 @@ fun ExecutiveSummaryCard(
                         verticalAlignment = Alignment.CenterVertically
                     ) {
                         Text(
-                            text = "$percentInt% Fulfilled ($paidCount of $totalCount items settled)",
+                            text = "$percentSettled% Settled ($paidCount of $totalCount items)",
                             style = MaterialTheme.typography.bodySmall,
-                            color = Color.White.copy(alpha = 0.75f)
+                            color = Color.White.copy(alpha = 0.78f)
                         )
                         Text(
-                            text = "$percentInt%",
+                            text = "$percentSettled%",
                             style = MaterialTheme.typography.labelLarge,
                             color = ChampagneGoldLight,
                             fontWeight = FontWeight.Bold
@@ -184,18 +284,89 @@ fun ExecutiveSummaryCard(
 
                     Spacer(modifier = Modifier.height(8.dp))
 
-                    LinearProgressIndicator(
-                        progress = { animatedProgress },
+                    Row(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .height(8.dp)
-                            .clip(RoundedCornerShape(4.dp)),
-                        color = EmeraldPaid,
-                        trackColor = NavySurfaceLight
-                    )
+                            .height(10.dp)
+                            .clip(RoundedCornerShape(5.dp))
+                            .background(NavySurfaceLight)
+                    ) {
+                        if (paidLivingShare > 0.005f) {
+                            Box(
+                                modifier = Modifier
+                                    .weight(paidLivingShare)
+                                    .fillMaxHeight()
+                                    .background(
+                                        Brush.horizontalGradient(
+                                            listOf(FintechCyanExpense, Color(0xFF0284C7))
+                                        )
+                                    )
+                            )
+                        }
+                        if (savingsShare > 0.005f) {
+                            Box(
+                                modifier = Modifier
+                                    .weight(savingsShare)
+                                    .fillMaxHeight()
+                                    .background(
+                                        Brush.horizontalGradient(
+                                            listOf(FintechEmeraldSavings, EmeraldPaid)
+                                        )
+                                    )
+                            )
+                        }
+                        if (unpaidShare > 0.005f) {
+                            Box(
+                                modifier = Modifier
+                                    .weight(unpaidShare)
+                                    .fillMaxHeight()
+                                    .background(FintechCoralPending)
+                            )
+                        }
+                        if (headroomShare > 0.005f) {
+                            Box(
+                                modifier = Modifier
+                                    .weight(headroomShare)
+                                    .fillMaxHeight()
+                                    .background(FintechGoldBudget.copy(alpha = 0.22f))
+                            )
+                        }
+                    }
+
+                    Spacer(modifier = Modifier.height(8.dp))
+
+                    // Compact Allocation Legend
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween
+                    ) {
+                        MiniLegendDot(color = FintechCyanExpense, label = "Paid")
+                        MiniLegendDot(color = FintechEmeraldSavings, label = "Savings")
+                        MiniLegendDot(color = FintechCoralPending, label = "Pending")
+                        MiniLegendDot(color = FintechGoldBudget.copy(alpha = 0.6f), label = "Headroom")
+                    }
                 }
             }
         }
+    }
+}
+
+@Composable
+private fun MiniLegendDot(color: Color, label: String) {
+    Row(verticalAlignment = Alignment.CenterVertically) {
+        Box(
+            modifier = Modifier
+                .size(7.dp)
+                .clip(CircleShape)
+                .background(color)
+        )
+        Spacer(modifier = Modifier.width(4.dp))
+        Text(
+            text = label,
+            style = MaterialTheme.typography.labelSmall,
+            fontSize = 10.sp,
+            color = Color.White.copy(alpha = 0.7f)
+        )
     }
 }
 
@@ -210,7 +381,7 @@ private fun SummaryMetricBox(
         modifier = modifier,
         shape = RoundedCornerShape(14.dp),
         color = NavySurfaceLight.copy(alpha = 0.85f),
-        border = androidx.compose.foundation.BorderStroke(1.dp, accentColor.copy(alpha = 0.25f))
+        border = BorderStroke(1.dp, accentColor.copy(alpha = 0.3f))
     ) {
         Column(
             modifier = Modifier.padding(vertical = 10.dp, horizontal = 8.dp),

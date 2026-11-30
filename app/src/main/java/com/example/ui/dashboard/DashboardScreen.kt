@@ -1,11 +1,8 @@
 package com.example.ui.dashboard
 
-import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.spring
-import androidx.compose.animation.fadeIn
-import androidx.compose.animation.fadeOut
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -24,9 +21,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.grid.GridCells
-import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
-import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
@@ -34,23 +28,18 @@ import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.automirrored.filled.ArrowForward
 import androidx.compose.material.icons.automirrored.filled.TrendingUp
 import androidx.compose.material.icons.filled.AccountBalanceWallet
-import androidx.compose.material.icons.filled.Add
-import androidx.compose.material.icons.filled.Assignment
 import androidx.compose.material.icons.filled.CalendarMonth
 import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.Lock
 import androidx.compose.material.icons.filled.RadioButtonUnchecked
 import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material.icons.filled.Today
-import androidx.compose.material.icons.filled.Train
-import androidx.compose.material.icons.filled.WbSunny
-import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.CenterAlignedTopAppBar
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.FilledTonalButton
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -79,13 +68,12 @@ import androidx.compose.ui.unit.sp
 import com.example.data.model.TaskItem
 import com.example.ui.budget.BudgetViewModel
 import com.example.ui.budget.TemplateEditorDialog
-import com.example.ui.components.AnimatedNexDayIcon
+import com.example.ui.components.AnimatedDeskCraftIcon
 import com.example.ui.components.SettingsSheet
 import com.example.ui.investment.InvestmentViewModel
 import com.example.ui.navigation.AppDestination
 import com.example.ui.task.TaskViewModel
 import com.example.ui.theme.ChampagneGold
-import com.example.ui.theme.ChampagneGoldDark
 import com.example.ui.theme.ChampagneGoldLight
 import com.example.ui.theme.EmeraldPaid
 import com.example.ui.theme.NavyDark
@@ -116,16 +104,15 @@ fun DashboardScreen(
     val allTasks by taskViewModel.allTasks.collectAsState()
     val currencySymbol by budgetViewModel.currencySymbol.collectAsState()
     val totalInvested by investmentViewModel.totalInvested.collectAsState()
-    val currentSheet by budgetViewModel.currentSheet.collectAsState()
     val currentExpenses by budgetViewModel.currentExpenses.collectAsState()
     val storedUsername by budgetViewModel.storedUsername.collectAsState()
+    val budgetNotificationsEnabled by budgetViewModel.budgetNotificationsEnabled.collectAsState()
 
     var showSettingsSheet by remember { mutableStateOf(false) }
     var showTemplateEditor by remember { mutableStateOf(false) }
 
     val selectedDateString = selectedDate.format(DateTimeFormatter.ISO_LOCAL_DATE)
     val tasksForSelectedDate = allTasks.filter { it.dueDate == selectedDateString }
-
     val totalSpent = currentExpenses.sumOf { it.amount }
 
     Scaffold(
@@ -137,20 +124,18 @@ fun DashboardScreen(
                         verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.Center
                     ) {
-                        AnimatedNexDayIcon(
+                        AnimatedDeskCraftIcon(
                             size = 36.dp,
                             showAura = false,
                             interactive = true
                         )
                         Spacer(modifier = Modifier.width(10.dp))
-                        Column {
-                            Text(
-                                text = "DeskCraft",
-                                style = MaterialTheme.typography.titleLarge,
-                                fontWeight = FontWeight.ExtraBold,
-                                color = Color.White
-                            )
-                        }
+                        Text(
+                            text = "DeskCraft",
+                            style = MaterialTheme.typography.titleLarge,
+                            fontWeight = FontWeight.ExtraBold,
+                            color = Color.White
+                        )
                     }
                 },
                 actions = {
@@ -193,10 +178,10 @@ fun DashboardScreen(
                 .fillMaxSize()
                 .padding(innerPadding)
                 .testTag("dashboard_screen"),
-            contentPadding = PaddingValues(horizontal = 16.dp, vertical = 12.dp),
+            contentPadding = PaddingValues(horizontal = 16.dp, vertical = 14.dp),
             verticalArrangement = Arrangement.spacedBy(16.dp)
         ) {
-            // 1. TODAY'S DASHBOARD (at the very top of Dashboard screen)
+            // 1. TODAY'S DASHBOARD (Top Section)
             item {
                 TodaysDashboardSection(
                     today = today,
@@ -209,36 +194,20 @@ fun DashboardScreen(
                     onJumpToToday = {
                         currentYearMonth = YearMonth.now()
                         selectedDate = today
-                    }
+                    },
+                    onNavigate = onNavigate
                 )
             }
 
-            // 2. Blank Dashboard Canvas for Selected Date
-            item {
-                BlankDashboardCanvas(
-                    selectedDate = selectedDate,
-                    isToday = selectedDate == today,
-                    tasksForDate = tasksForSelectedDate,
-                    currencySymbol = currencySymbol,
-                    monthlySpent = totalSpent,
-                    totalInvested = totalInvested,
-                    onNavigate = onNavigate,
-                    onToggleTask = { taskViewModel.toggleTaskCompleted(it) }
-                )
-            }
-
-            // 3. Quick Platform Shortcuts Card (DeskCraft Hub)
-            item {
-                QuickShortcutsCard(onNavigate = onNavigate)
-            }
-
-            // 4. CALENDAR (at the bottom of page)
+            // 2. MONTHLY CALENDAR (Directly uses available space with zero blank canvas / hub gaps)
             item {
                 GraphicalMonthCalendar(
                     yearMonth = currentYearMonth,
                     selectedDate = selectedDate,
                     today = today,
                     tasks = allTasks,
+                    tasksForSelectedDate = tasksForSelectedDate,
+                    onToggleTask = { taskViewModel.toggleTaskCompleted(it) },
                     onDateSelected = { date ->
                         selectedDate = date
                     },
@@ -256,7 +225,7 @@ fun DashboardScreen(
             }
 
             item {
-                Spacer(modifier = Modifier.height(24.dp))
+                Spacer(modifier = Modifier.height(16.dp))
             }
         }
     }
@@ -266,10 +235,15 @@ fun DashboardScreen(
             currentCurrency = currencySymbol,
             onCurrencySelected = { budgetViewModel.setCurrency(it) },
             onOpenTemplateEditor = { showTemplateEditor = true },
+            budgetNotificationsEnabled = budgetNotificationsEnabled,
+            onBudgetNotificationsToggle = { budgetViewModel.setBudgetNotificationsEnabled(it) },
+            onSendBudgetSummaryNow = { budgetViewModel.sendBudgetSummaryNotificationNow() },
             storedUsername = storedUsername,
-            onUpdateCredentials = { u, p -> budgetViewModel.updateCredentials(u, p) },
-            onExportAll = { budgetViewModel.exportAllData() },
-            onImportAll = { json -> budgetViewModel.importAllData(json) },
+            onUpdateCredentials = { curr, u, p ->
+                budgetViewModel.updateCredentialsWithVerification(curr, u, p)
+            },
+            onExportAll = { passphrase -> budgetViewModel.exportAllData(passphrase) },
+            onImportAll = { json, passphrase -> budgetViewModel.importAllData(json, passphrase) },
             onDismiss = { showSettingsSheet = false },
             onSignOut = onSignOut
         )
@@ -300,7 +274,8 @@ private fun TodaysDashboardSection(
     monthlySpent: Double,
     totalInvested: Double,
     currencySymbol: String,
-    onJumpToToday: () -> Unit
+    onJumpToToday: () -> Unit,
+    onNavigate: (AppDestination) -> Unit
 ) {
     Card(
         modifier = Modifier
@@ -325,7 +300,6 @@ private fun TodaysDashboardSection(
                 .fillMaxWidth()
                 .padding(18.dp)
         ) {
-            // Header row with Badge and Today button
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 verticalAlignment = Alignment.CenterVertically,
@@ -382,38 +356,37 @@ private fun TodaysDashboardSection(
 
             Spacer(modifier = Modifier.height(16.dp))
 
-            // Statistics Row: 3 metrics cards
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.spacedBy(10.dp)
             ) {
-                // Today's Tasks
                 TodayStatCard(
                     title = "Today's Tasks",
-                    value = if (tasksTodayCount > 0) "$completedTasksTodayCount/$tasksTodayCount done" else "No tasks today",
+                    value = if (tasksTodayCount > 0) "$completedTasksTodayCount/$tasksTodayCount done" else "No tasks",
                     subtitle = if (tasksTodayCount > completedTasksTodayCount) "${tasksTodayCount - completedTasksTodayCount} pending" else "All caught up",
                     icon = Icons.Default.CheckCircle,
                     accentColor = EmeraldPaid,
+                    onClick = { onNavigate(AppDestination.TASKS) },
                     modifier = Modifier.weight(1f)
                 )
 
-                // Monthly Expenses
                 TodayStatCard(
                     title = "Monthly Spent",
-                    value = String.format(Locale.getDefault(), "%s%.0f", currencySymbol, monthlySpent),
+                    value = String.format(Locale.getDefault(), "%s%,.0f", currencySymbol, monthlySpent),
                     subtitle = "This Month",
                     icon = Icons.Default.AccountBalanceWallet,
                     accentColor = ChampagneGold,
+                    onClick = { onNavigate(AppDestination.BUDGET) },
                     modifier = Modifier.weight(1f)
                 )
 
-                // Total Investments
                 TodayStatCard(
                     title = "Investments",
-                    value = String.format(Locale.getDefault(), "%s%.0f", currencySymbol, totalInvested),
-                    subtitle = "Active Portfolio",
+                    value = String.format(Locale.getDefault(), "%s%,.0f", currencySymbol, totalInvested),
+                    subtitle = "Portfolio",
                     icon = Icons.AutoMirrored.Filled.TrendingUp,
                     accentColor = ChampagneGoldLight,
+                    onClick = { onNavigate(AppDestination.INVESTMENTS) },
                     modifier = Modifier.weight(1f)
                 )
             }
@@ -428,13 +401,16 @@ private fun TodayStatCard(
     subtitle: String,
     icon: androidx.compose.ui.graphics.vector.ImageVector,
     accentColor: Color,
+    onClick: () -> Unit,
     modifier: Modifier = Modifier
 ) {
     Surface(
         shape = RoundedCornerShape(14.dp),
-        color = NavySurfaceLight.copy(alpha = 0.7f),
+        color = NavySurfaceLight.copy(alpha = 0.75f),
         border = BorderStroke(1.dp, accentColor.copy(alpha = 0.35f)),
         modifier = modifier
+            .clip(RoundedCornerShape(14.dp))
+            .clickable(onClick = onClick)
     ) {
         Column(
             modifier = Modifier.padding(10.dp),
@@ -479,6 +455,8 @@ fun GraphicalMonthCalendar(
     selectedDate: LocalDate,
     today: LocalDate,
     tasks: List<TaskItem>,
+    tasksForSelectedDate: List<TaskItem>,
+    onToggleTask: (TaskItem) -> Unit,
     onDateSelected: (LocalDate) -> Unit,
     onPreviousMonth: () -> Unit,
     onNextMonth: () -> Unit,
@@ -508,7 +486,6 @@ fun GraphicalMonthCalendar(
                 .fillMaxWidth()
                 .padding(18.dp)
         ) {
-            // Calendar Header with Navigation Controls
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 verticalAlignment = Alignment.CenterVertically,
@@ -542,7 +519,7 @@ fun GraphicalMonthCalendar(
                             color = Color.White
                         )
                         Text(
-                            text = if (yearMonth == YearMonth.from(today)) "Current Month Selected" else "Viewing Month",
+                            text = if (yearMonth == YearMonth.from(today)) "Current Month" else "Tap to return to Today",
                             style = MaterialTheme.typography.labelSmall,
                             color = ChampagneGoldLight,
                             fontWeight = FontWeight.Medium
@@ -554,7 +531,7 @@ fun GraphicalMonthCalendar(
                     IconButton(
                         onClick = onPreviousMonth,
                         modifier = Modifier
-                            .size(36.dp)
+                            .size(40.dp)
                             .background(NavySurfaceLight, CircleShape)
                     ) {
                         Icon(
@@ -568,7 +545,7 @@ fun GraphicalMonthCalendar(
                     IconButton(
                         onClick = onNextMonth,
                         modifier = Modifier
-                            .size(36.dp)
+                            .size(40.dp)
                             .background(NavySurfaceLight, CircleShape)
                     ) {
                         Icon(
@@ -583,7 +560,6 @@ fun GraphicalMonthCalendar(
 
             Spacer(modifier = Modifier.height(16.dp))
 
-            // Weekday Headers (Sun to Sat)
             val daysOfWeek = listOf(
                 DayOfWeek.SUNDAY,
                 DayOfWeek.MONDAY,
@@ -612,18 +588,14 @@ fun GraphicalMonthCalendar(
 
             Spacer(modifier = Modifier.height(10.dp))
 
-            // Days of the Month Grid
             val firstDayOfMonth = yearMonth.atDay(1)
             val daysInMonth = yearMonth.lengthOfMonth()
-            // Offset for Sunday start: Sunday=7 in ISO, so modulo 7 makes Sunday=0
             val leadingEmptyDays = firstDayOfMonth.dayOfWeek.value % 7
 
             val totalGridSlots = leadingEmptyDays + daysInMonth
             val rows = (totalGridSlots + 6) / 7
 
-            Column(
-                verticalArrangement = Arrangement.spacedBy(6.dp)
-            ) {
+            Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
                 for (rowIndex in 0 until rows) {
                     Row(
                         modifier = Modifier.fillMaxWidth(),
@@ -650,6 +622,66 @@ fun GraphicalMonthCalendar(
                                 )
                             } else {
                                 Spacer(modifier = Modifier.weight(1f))
+                            }
+                        }
+                    }
+                }
+            }
+
+            // Show tasks for the selected calendar date cleanly inline ONLY if tasks exist
+            if (tasksForSelectedDate.isNotEmpty()) {
+                Spacer(modifier = Modifier.height(14.dp))
+                HorizontalDivider(color = ChampagneGold.copy(alpha = 0.2f))
+                Spacer(modifier = Modifier.height(12.dp))
+
+                Text(
+                    text = "Tasks on ${selectedDate.format(DateTimeFormatter.ofPattern("MMM d"))} (${tasksForSelectedDate.size})",
+                    style = MaterialTheme.typography.labelMedium,
+                    fontWeight = FontWeight.Bold,
+                    color = ChampagneGoldLight
+                )
+                Spacer(modifier = Modifier.height(8.dp))
+
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    tasksForSelectedDate.forEach { task ->
+                        Surface(
+                            shape = RoundedCornerShape(12.dp),
+                            color = NavySurfaceLight,
+                            border = BorderStroke(1.dp, Color.White.copy(alpha = 0.08f)),
+                            modifier = Modifier.fillMaxWidth()
+                        ) {
+                            Row(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .padding(horizontal = 12.dp, vertical = 10.dp),
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                IconButton(
+                                    onClick = { onToggleTask(task) },
+                                    modifier = Modifier.size(32.dp)
+                                ) {
+                                    Icon(
+                                        imageVector = if (task.isCompleted) Icons.Default.CheckCircle else Icons.Default.RadioButtonUnchecked,
+                                        contentDescription = "Toggle task completion",
+                                        tint = if (task.isCompleted) EmeraldPaid else ChampagneGoldLight
+                                    )
+                                }
+                                Spacer(modifier = Modifier.width(8.dp))
+                                Column(modifier = Modifier.weight(1f)) {
+                                    Text(
+                                        text = task.title,
+                                        style = MaterialTheme.typography.bodyMedium,
+                                        fontWeight = FontWeight.SemiBold,
+                                        color = if (task.isCompleted) Color.White.copy(alpha = 0.5f) else Color.White
+                                    )
+                                    if (task.dueTime.isNotBlank()) {
+                                        Text(
+                                            text = "Due at ${task.dueTime}",
+                                            style = MaterialTheme.typography.bodySmall,
+                                            color = ChampagneGoldLight
+                                        )
+                                    }
+                                }
                             }
                         }
                     }
@@ -717,7 +749,6 @@ private fun CalendarDayCell(
                 fontSize = if (isSelected) 15.sp else 14.sp
             )
 
-            // Event dot indicator
             if (hasEvent) {
                 Box(
                     modifier = Modifier
@@ -729,380 +760,6 @@ private fun CalendarDayCell(
                         )
                 )
             }
-        }
-    }
-}
-
-@Composable
-fun BlankDashboardCanvas(
-    selectedDate: LocalDate,
-    isToday: Boolean,
-    tasksForDate: List<TaskItem>,
-    currencySymbol: String,
-    monthlySpent: Double,
-    totalInvested: Double,
-    onNavigate: (AppDestination) -> Unit,
-    onToggleTask: (TaskItem) -> Unit
-) {
-    Card(
-        modifier = Modifier
-            .fillMaxWidth()
-            .clip(RoundedCornerShape(24.dp))
-            .border(
-                1.dp,
-                Brush.linearGradient(
-                    listOf(
-                        ChampagneGold.copy(alpha = 0.35f),
-                        Color.Transparent,
-                        ChampagneGold.copy(alpha = 0.2f)
-                    )
-                ),
-                RoundedCornerShape(24.dp)
-            ),
-        shape = RoundedCornerShape(24.dp),
-        colors = CardDefaults.cardColors(containerColor = NavySurface)
-    ) {
-        Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(20.dp)
-        ) {
-            // Selected Date Ribbon
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.SpaceBetween
-            ) {
-                Column {
-                    Text(
-                        text = if (isToday) "TODAY'S DASHBOARD" else "SELECTED DAY DASHBOARD",
-                        style = MaterialTheme.typography.labelSmall,
-                        color = ChampagneGoldLight,
-                        fontWeight = FontWeight.Bold,
-                        letterSpacing = 1.3.sp
-                    )
-                    Text(
-                        text = selectedDate.format(DateTimeFormatter.ofPattern("EEEE, MMMM d")),
-                        style = MaterialTheme.typography.titleMedium,
-                        fontWeight = FontWeight.Bold,
-                        color = Color.White
-                    )
-                }
-
-                Surface(
-                    shape = RoundedCornerShape(10.dp),
-                    color = if (isToday) EmeraldPaid.copy(alpha = 0.15f) else NavySurfaceLight,
-                    border = BorderStroke(1.dp, if (isToday) EmeraldPaid.copy(alpha = 0.5f) else ChampagneGold.copy(alpha = 0.3f))
-                ) {
-                    Text(
-                        text = if (isToday) "Active Today" else "Day Selected",
-                        color = if (isToday) EmeraldPaid else ChampagneGoldLight,
-                        style = MaterialTheme.typography.labelSmall,
-                        fontWeight = FontWeight.Bold,
-                        modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp)
-                    )
-                }
-            }
-
-            Spacer(modifier = Modifier.height(18.dp))
-
-            // Blank Canvas Minimalist Art & State
-            if (tasksForDate.isEmpty()) {
-                Surface(
-                    shape = RoundedCornerShape(18.dp),
-                    color = NavySurfaceLight.copy(alpha = 0.6f),
-                    border = BorderStroke(1.dp, Color.White.copy(alpha = 0.08f)),
-                    modifier = Modifier.fillMaxWidth()
-                ) {
-                    Column(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(24.dp),
-                        horizontalAlignment = Alignment.CenterHorizontally,
-                        verticalArrangement = Arrangement.Center
-                    ) {
-                        // Animated NexDay Hero Emblem
-                        AnimatedNexDayIcon(
-                            size = 84.dp,
-                            showAura = true,
-                            interactive = true
-                        )
-
-                        Spacer(modifier = Modifier.height(14.dp))
-
-                        Text(
-                            text = "Blank Dashboard Canvas",
-                            style = MaterialTheme.typography.titleMedium,
-                            fontWeight = FontWeight.Bold,
-                            color = Color.White
-                        )
-
-                        Text(
-                            text = "No pending tasks or expenses logged for ${selectedDate.format(DateTimeFormatter.ofPattern("MMM d"))}. Your schedule is completely clear and open.",
-                            style = MaterialTheme.typography.bodySmall,
-                            color = Color.White.copy(alpha = 0.65f),
-                            textAlign = TextAlign.Center,
-                            modifier = Modifier.padding(top = 4.dp, bottom = 18.dp)
-                        )
-
-                        Row(
-                            horizontalArrangement = Arrangement.spacedBy(10.dp)
-                        ) {
-                            Button(
-                                onClick = { onNavigate(AppDestination.TASKS) },
-                                colors = ButtonDefaults.buttonColors(
-                                    containerColor = ChampagneGold,
-                                    contentColor = NavyDark
-                                ),
-                                shape = RoundedCornerShape(12.dp)
-                            ) {
-                                Icon(Icons.Default.Add, contentDescription = null, modifier = Modifier.size(16.dp))
-                                Spacer(modifier = Modifier.width(4.dp))
-                                Text("Add Task", fontWeight = FontWeight.Bold)
-                            }
-
-                            FilledTonalButton(
-                                onClick = { onNavigate(AppDestination.BUDGET) },
-                                colors = ButtonDefaults.filledTonalButtonColors(
-                                    containerColor = NavySurfaceLight,
-                                    contentColor = Color.White
-                                ),
-                                shape = RoundedCornerShape(12.dp),
-                                border = BorderStroke(1.dp, ChampagneGold.copy(alpha = 0.4f))
-                            ) {
-                                Icon(Icons.Default.AccountBalanceWallet, contentDescription = null, modifier = Modifier.size(16.dp))
-                                Spacer(modifier = Modifier.width(4.dp))
-                                Text("Budget Sheet")
-                            }
-                        }
-                    }
-                }
-            } else {
-                // If tasks exist for the date, show them in a crisp executive list
-                Column(
-                    verticalArrangement = Arrangement.spacedBy(8.dp)
-                ) {
-                    Text(
-                        text = "Tasks for this Day (${tasksForDate.size})",
-                        style = MaterialTheme.typography.titleSmall,
-                        fontWeight = FontWeight.Bold,
-                        color = Color.White
-                    )
-
-                    tasksForDate.forEach { task ->
-                        Surface(
-                            shape = RoundedCornerShape(12.dp),
-                            color = NavySurfaceLight,
-                            border = BorderStroke(1.dp, Color.White.copy(alpha = 0.1f)),
-                            modifier = Modifier.fillMaxWidth()
-                        ) {
-                            Row(
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .padding(12.dp),
-                                verticalAlignment = Alignment.CenterVertically
-                            ) {
-                                IconButton(
-                                    onClick = { onToggleTask(task) },
-                                    modifier = Modifier.size(24.dp)
-                                ) {
-                                    Icon(
-                                        imageVector = if (task.isCompleted) Icons.Default.CheckCircle else Icons.Default.RadioButtonUnchecked,
-                                        contentDescription = "Toggle Complete",
-                                        tint = if (task.isCompleted) EmeraldPaid else ChampagneGoldLight
-                                    )
-                                }
-                                Spacer(modifier = Modifier.width(10.dp))
-                                Column(modifier = Modifier.weight(1f)) {
-                                    Text(
-                                        text = task.title,
-                                        style = MaterialTheme.typography.bodyMedium,
-                                        fontWeight = FontWeight.SemiBold,
-                                        color = if (task.isCompleted) Color.White.copy(alpha = 0.5f) else Color.White
-                                    )
-                                    if (task.dueTime.isNotBlank()) {
-                                        Text(
-                                            text = "Time: ${task.dueTime}",
-                                            style = MaterialTheme.typography.bodySmall,
-                                            color = ChampagneGoldLight
-                                        )
-                                    }
-                                }
-                            }
-                        }
-                    }
-                }
-            }
-
-            Spacer(modifier = Modifier.height(18.dp))
-
-            // Quick Snapshot Metric Cards
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(10.dp)
-            ) {
-                MetricSnapshotItem(
-                    label = "Monthly Spent",
-                    value = "$currencySymbol${String.format(Locale.getDefault(), "%,.0f", monthlySpent)}",
-                    icon = Icons.Default.AccountBalanceWallet,
-                    onClick = { onNavigate(AppDestination.BUDGET) },
-                    modifier = Modifier.weight(1f)
-                )
-
-                MetricSnapshotItem(
-                    label = "Investments",
-                    value = "$currencySymbol${String.format(Locale.getDefault(), "%,.0f", totalInvested)}",
-                    icon = Icons.AutoMirrored.Filled.TrendingUp,
-                    onClick = { onNavigate(AppDestination.INVESTMENTS) },
-                    modifier = Modifier.weight(1f)
-                )
-            }
-        }
-    }
-}
-
-@Composable
-private fun MetricSnapshotItem(
-    label: String,
-    value: String,
-    icon: androidx.compose.ui.graphics.vector.ImageVector,
-    onClick: () -> Unit,
-    modifier: Modifier = Modifier
-) {
-    Surface(
-        shape = RoundedCornerShape(14.dp),
-        color = NavySurfaceLight,
-        border = BorderStroke(1.dp, ChampagneGold.copy(alpha = 0.25f)),
-        modifier = modifier.clickable(onClick = onClick)
-    ) {
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(12.dp),
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            Surface(
-                shape = CircleShape,
-                color = ChampagneGold.copy(alpha = 0.15f),
-                modifier = Modifier.size(34.dp)
-            ) {
-                Box(contentAlignment = Alignment.Center) {
-                    Icon(
-                        imageVector = icon,
-                        contentDescription = null,
-                        tint = ChampagneGold,
-                        modifier = Modifier.size(18.dp)
-                    )
-                }
-            }
-            Spacer(modifier = Modifier.width(8.dp))
-            Column {
-                Text(
-                    text = label,
-                    style = MaterialTheme.typography.labelSmall,
-                    color = Color.White.copy(alpha = 0.65f)
-                )
-                Text(
-                    text = value,
-                    style = MaterialTheme.typography.titleSmall,
-                    fontWeight = FontWeight.Bold,
-                    color = Color.White
-                )
-            }
-        }
-    }
-}
-
-@Composable
-private fun QuickShortcutsCard(
-    onNavigate: (AppDestination) -> Unit
-) {
-    Card(
-        modifier = Modifier
-            .fillMaxWidth()
-            .clip(RoundedCornerShape(20.dp)),
-        shape = RoundedCornerShape(20.dp),
-        colors = CardDefaults.cardColors(containerColor = NavySurface)
-    ) {
-        Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(16.dp)
-        ) {
-            Text(
-                text = "DeskCraft Hub",
-                style = MaterialTheme.typography.titleSmall,
-                fontWeight = FontWeight.Bold,
-                color = Color.White
-            )
-            Spacer(modifier = Modifier.height(10.dp))
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(8.dp)
-            ) {
-                QuickHubAction(
-                    title = "Monthly Budget",
-                    icon = Icons.Default.AccountBalanceWallet,
-                    onClick = { onNavigate(AppDestination.BUDGET) },
-                    modifier = Modifier.weight(1f)
-                )
-                QuickHubAction(
-                    title = "Reminders & Tasks",
-                    icon = Icons.Default.Assignment,
-                    onClick = { onNavigate(AppDestination.TASKS) },
-                    modifier = Modifier.weight(1f)
-                )
-                QuickHubAction(
-                    title = "Wealth Vault",
-                    icon = Icons.AutoMirrored.Filled.TrendingUp,
-                    onClick = { onNavigate(AppDestination.INVESTMENTS) },
-                    modifier = Modifier.weight(1f)
-                )
-                QuickHubAction(
-                    title = "Railway PNR",
-                    icon = Icons.Default.Train,
-                    onClick = { onNavigate(AppDestination.PNR) },
-                    modifier = Modifier.weight(1f)
-                )
-            }
-        }
-    }
-}
-
-@Composable
-private fun QuickHubAction(
-    title: String,
-    icon: androidx.compose.ui.graphics.vector.ImageVector,
-    onClick: () -> Unit,
-    modifier: Modifier = Modifier
-) {
-    Surface(
-        shape = RoundedCornerShape(12.dp),
-        color = NavySurfaceLight,
-        border = BorderStroke(1.dp, Color.White.copy(alpha = 0.08f)),
-        modifier = modifier.clickable(onClick = onClick)
-    ) {
-        Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(10.dp),
-            horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.Center
-        ) {
-            Icon(
-                imageVector = icon,
-                contentDescription = null,
-                tint = ChampagneGold,
-                modifier = Modifier.size(20.dp)
-            )
-            Spacer(modifier = Modifier.height(6.dp))
-            Text(
-                text = title,
-                style = MaterialTheme.typography.labelSmall,
-                color = Color.White,
-                fontWeight = FontWeight.Medium,
-                textAlign = TextAlign.Center
-            )
         }
     }
 }

@@ -1,7 +1,7 @@
 package com.example.ui.components
 
+import android.provider.Settings
 import androidx.compose.animation.core.Animatable
-import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.RepeatMode
 import androidx.compose.animation.core.animateFloat
@@ -26,7 +26,6 @@ import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
-import androidx.compose.ui.graphics.PathEffect
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.StrokeJoin
 import androidx.compose.ui.graphics.drawscope.DrawScope
@@ -34,6 +33,7 @@ import androidx.compose.ui.graphics.drawscope.Fill
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.rotate
 import androidx.compose.ui.graphics.drawscope.scale
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
@@ -45,14 +45,11 @@ import kotlin.math.sin
 /**
  * AnimatedDeskCraftIcon
  *
- * A luxury 3D animated icon representing DeskCraft:
- * 1. Deep midnight-navy squircle backing (#040D2D -> #081848)
- * 2. Continuous rotating celestial orbit ring with electric cyan particles
- * 3. 3D folded geometric letter "D" featuring cyan (#00F0FF) to royal azure (#0077FE) ribbons
- * 4. Deep 3D perspective shadow facet in the inner counter
- * 5. Dynamic glint / specular gleam gliding smoothly across the top crest
- * 6. Twinkling 8-point diamond star flare at the apex
- * 7. Tactile interactive spring bounce on tap
+ * Lightweight, accessibility-aware animated DeskCraft "D" monogram:
+ * - Preserves the deep navy (#040D2D -> #09235E) and electric blue/cyan (#00F0FF -> #0052EA) identity
+ * - Elliptical orbit animation sweeps smoothly from the left side of the "D" towards the right side of the "D"
+ * - Automatically respects Android Accessibility "Remove animations" (ANIMATOR_DURATION_SCALE == 0f)
+ * - Uses a single lightweight infinite animation phase so scrolling performance remains silky smooth
  */
 @Composable
 fun AnimatedDeskCraftIcon(
@@ -62,74 +59,36 @@ fun AnimatedDeskCraftIcon(
     interactive: Boolean = true,
     onClick: (() -> Unit)? = null
 ) {
-    val infiniteTransition = rememberInfiniteTransition(label = "deskcraft_icon_anim")
+    val context = LocalContext.current
+    val animationsEnabled = remember(context) {
+        try {
+            Settings.Global.getFloat(
+                context.contentResolver,
+                Settings.Global.ANIMATOR_DURATION_SCALE,
+                1f
+            ) > 0f
+        } catch (_: Exception) {
+            true
+        }
+    }
 
-    // 1. Continuous slow rotation of outer orbit ring (360 deg in 10s)
-    val orbitRotation by infiniteTransition.animateFloat(
-        initialValue = 0f,
-        targetValue = 360f,
-        animationSpec = infiniteRepeatable(
-            animation = tween(durationMillis = 10000, easing = LinearEasing),
-            repeatMode = RepeatMode.Restart
-        ),
-        label = "orbit_rot"
-    )
+    // Single lightweight phase driving the left-to-right orbital sweep and gentle glow
+    val orbitPhase: Float = if (animationsEnabled) {
+        val infiniteTransition = rememberInfiniteTransition(label = "deskcraft_orbit")
+        val animatedPhase by infiniteTransition.animateFloat(
+            initialValue = 0f,
+            targetValue = 1f,
+            animationSpec = infiniteRepeatable(
+                animation = tween(durationMillis = 3600, easing = LinearEasing),
+                repeatMode = RepeatMode.Restart
+            ),
+            label = "orbit_phase"
+        )
+        animatedPhase
+    } else {
+        0.35f // Balanced static highlight frame when system animations are disabled
+    }
 
-    // 2. Continuous counter rotation for floating particles (360 deg in 14s)
-    val counterRotation by infiniteTransition.animateFloat(
-        initialValue = 360f,
-        targetValue = 0f,
-        animationSpec = infiniteRepeatable(
-            animation = tween(durationMillis = 14000, easing = LinearEasing),
-            repeatMode = RepeatMode.Restart
-        ),
-        label = "counter_rot"
-    )
-
-    // 3. Ambient cyan aura pulse (alpha 0.18f -> 0.45f)
-    val auraAlpha by infiniteTransition.animateFloat(
-        initialValue = 0.18f,
-        targetValue = 0.45f,
-        animationSpec = infiniteRepeatable(
-            animation = tween(durationMillis = 2200, easing = FastOutSlowInEasing),
-            repeatMode = RepeatMode.Reverse
-        ),
-        label = "aura_alpha"
-    )
-
-    // 4. Subtle 3D breathing scale of the "D" crest (1.0f -> 1.035f)
-    val crestBreathing by infiniteTransition.animateFloat(
-        initialValue = 1.0f,
-        targetValue = 1.035f,
-        animationSpec = infiniteRepeatable(
-            animation = tween(durationMillis = 2600, easing = FastOutSlowInEasing),
-            repeatMode = RepeatMode.Reverse
-        ),
-        label = "crest_breath"
-    )
-
-    // 5. Twinkling star flare rotation and scale at crest apex
-    val starScale by infiniteTransition.animateFloat(
-        initialValue = 0.85f,
-        targetValue = 1.25f,
-        animationSpec = infiniteRepeatable(
-            animation = tween(durationMillis = 1600, easing = FastOutSlowInEasing),
-            repeatMode = RepeatMode.Reverse
-        ),
-        label = "star_scale"
-    )
-
-    val starRotation by infiniteTransition.animateFloat(
-        initialValue = 0f,
-        targetValue = 90f,
-        animationSpec = infiniteRepeatable(
-            animation = tween(durationMillis = 4000, easing = LinearEasing),
-            repeatMode = RepeatMode.Restart
-        ),
-        label = "star_rot"
-    )
-
-    // 6. Interactive spring bounce on tap
     val coroutineScope = rememberCoroutineScope()
     val tapScale = remember { Animatable(1f) }
 
@@ -144,9 +103,11 @@ fun AnimatedDeskCraftIcon(
                         indication = null
                     ) {
                         onClick?.invoke()
-                        coroutineScope.launch {
-                            tapScale.animateTo(0.88f, spring(dampingRatio = 0.5f, stiffness = 600f))
-                            tapScale.animateTo(1.0f, spring(dampingRatio = 0.4f, stiffness = 400f))
+                        if (animationsEnabled) {
+                            coroutineScope.launch {
+                                tapScale.animateTo(0.90f, spring(dampingRatio = 0.55f, stiffness = 600f))
+                                tapScale.animateTo(1.0f, spring(dampingRatio = 0.45f, stiffness = 420f))
+                            }
                         }
                     }
                 } else Modifier
@@ -154,15 +115,12 @@ fun AnimatedDeskCraftIcon(
         contentAlignment = Alignment.Center
     ) {
         Canvas(modifier = Modifier.size(size)) {
-            val canvasWidth = this.size.width
-            val canvasHeight = this.size.height
-            val center = Offset(canvasWidth / 2f, canvasHeight / 2f)
+            val w = this.size.width
+            val h = this.size.height
+            val center = Offset(w / 2f, h / 2f)
 
-            // Combined scale: breathing + tap interaction
-            val totalScale = crestBreathing * tapScale.value
-
-            // 1. Outer Midnight Blue Squircle Backing
-            val cornerRadius = canvasWidth * 0.22f
+            // 1. Deep Midnight Navy Squircle Backing
+            val cornerRadius = w * 0.22f
             drawRoundRect(
                 brush = Brush.verticalGradient(
                     colors = listOf(
@@ -171,312 +129,319 @@ fun AnimatedDeskCraftIcon(
                         Color(0xFF09235E)
                     ),
                     startY = 0f,
-                    endY = canvasHeight
+                    endY = h
                 ),
                 topLeft = Offset.Zero,
-                size = Size(canvasWidth, canvasHeight),
+                size = Size(w, h),
                 cornerRadius = CornerRadius(cornerRadius, cornerRadius)
             )
 
-            // Squircle subtle inner border
+            // Subtle electric blue inner border
             drawRoundRect(
                 brush = Brush.linearGradient(
                     colors = listOf(
-                        Color(0x5500F0FF),
-                        Color(0x110077FE),
-                        Color(0x3300D2FF)
+                        Color(0x6600F0FF),
+                        Color(0x180077FE),
+                        Color(0x4400D2FF)
                     )
                 ),
                 topLeft = Offset(1.5f, 1.5f),
-                size = Size(canvasWidth - 3f, canvasHeight - 3f),
+                size = Size(w - 3f, h - 3f),
                 cornerRadius = CornerRadius(cornerRadius - 1f, cornerRadius - 1f),
-                style = Stroke(width = canvasWidth * 0.015f)
+                style = Stroke(width = (w * 0.016f).coerceAtLeast(1f))
             )
 
-            // 2. Ambient Pulsing Radial Aura
+            // 2. Soft Ambient Electric Blue Aura
             if (showAura) {
+                val auraPulse = 0.24f + 0.14f * sin(orbitPhase * 2f * PI).toFloat()
                 drawCircle(
                     brush = Brush.radialGradient(
                         colors = listOf(
-                            Color(0xFF00E5FF).copy(alpha = auraAlpha * 0.45f),
-                            Color(0xFF0077FE).copy(alpha = auraAlpha * 0.2f),
+                            Color(0xFF00E5FF).copy(alpha = auraPulse),
+                            Color(0xFF0077FE).copy(alpha = auraPulse * 0.45f),
                             Color.Transparent
                         ),
                         center = center,
-                        radius = canvasWidth * 0.48f
+                        radius = w * 0.48f
                     ),
-                    radius = canvasWidth * 0.48f,
+                    radius = w * 0.48f,
                     center = center
                 )
             }
 
-            // 3. Rotating Celestial Orbit Rings & Particles
-            rotate(orbitRotation, pivot = center) {
-                // Circular Orbit Ring
-                drawCircle(
-                    color = Color(0x3300E5FF),
-                    radius = canvasWidth * 0.40f,
+            // Orbit ellipse geometry: tilted slightly (-18 deg) so the comet sweeps gracefully
+            // from the left side of the "D" towards the right side of the "D" across the front!
+            val rx = w * 0.43f
+            val ry = h * 0.17f
+            // Angle goes from PI (left) -> 0 (right) on front pass (phase 0..0.5),
+            // and 0 -> -PI (right -> left) behind the D (phase 0.5..1.0).
+            val theta = (PI - orbitPhase * 2.0 * PI)
+            val isFrontPass = orbitPhase <= 0.5f
+
+            // 3A. Back half of the tilted orbital ring (behind the "D")
+            rotate(degrees = -18f, pivot = center) {
+                drawOrbitArcTrack(
                     center = center,
-                    style = Stroke(
-                        width = canvasWidth * 0.012f,
-                        pathEffect = PathEffect.dashPathEffect(floatArrayOf(12f, 16f), 0f)
-                    )
+                    rx = rx,
+                    ry = ry,
+                    startAngleRad = 0.0,
+                    endAngleRad = -PI,
+                    color = Color(0xFF0077FE).copy(alpha = 0.30f),
+                    strokeWidth = (w * 0.018f).coerceAtLeast(1f)
                 )
-
-                // 4 Cardinal Star Nodes
-                val ringRadius = canvasWidth * 0.40f
-                for (i in 0 until 4) {
-                    val angle = (i * 90f) * (PI / 180f)
-                    val px = center.x + (ringRadius * cos(angle)).toFloat()
-                    val py = center.y + (ringRadius * sin(angle)).toFloat()
-                    drawCircle(
-                        color = Color(0xFF00F0FF),
-                        radius = canvasWidth * 0.02f,
-                        center = Offset(px, py)
-                    )
-                    drawCircle(
-                        color = Color.White,
-                        radius = canvasWidth * 0.01f,
-                        center = Offset(px, py)
+                if (!isFrontPass) {
+                    drawOrbitComet(
+                        center = center,
+                        rx = rx,
+                        ry = ry,
+                        theta = theta,
+                        width = w,
+                        alphaMultiplier = 0.55f
                     )
                 }
             }
 
-            rotate(counterRotation, pivot = center) {
-                val outerRadius = canvasWidth * 0.44f
-                for (i in 0 until 6) {
-                    val angle = (i * 60f + 30f) * (PI / 180f)
-                    val px = center.x + (outerRadius * cos(angle)).toFloat()
-                    val py = center.y + (outerRadius * sin(angle)).toFloat()
-                    drawCircle(
-                        color = Color(0x8838E1FF),
-                        radius = canvasWidth * 0.012f,
-                        center = Offset(px, py)
-                    )
-                }
-            }
+            // 4. DeskCraft 3D "D" Monogram
+            scale(tapScale.value, pivot = center) {
+                val sf = w / 108f
 
-            // 4. Main 3D DeskCraft "D" Emblem (Scale applied with pivot at center)
-            scale(totalScale, pivot = center) {
-                val scaleFactor = canvasWidth / 108f
-
-                // --- Part A: Inner Perspective Shadow (Deep 3D Counter) ---
+                // Inner Perspective Counter
                 val innerCounterPath = Path().apply {
-                    moveTo(45f * scaleFactor, 39f * scaleFactor)
-                    lineTo(55f * scaleFactor, 36f * scaleFactor)
-                    cubicTo(
-                        68f * scaleFactor, 36f * scaleFactor,
-                        78f * scaleFactor, 44f * scaleFactor,
-                        78f * scaleFactor, 55f * scaleFactor
-                    )
-                    cubicTo(
-                        78f * scaleFactor, 66f * scaleFactor,
-                        68f * scaleFactor, 73f * scaleFactor,
-                        55f * scaleFactor, 73f * scaleFactor
-                    )
-                    lineTo(45f * scaleFactor, 73f * scaleFactor)
+                    moveTo(45f * sf, 39f * sf)
+                    lineTo(55f * sf, 36f * sf)
+                    cubicTo(68f * sf, 36f * sf, 78f * sf, 44f * sf, 78f * sf, 55f * sf)
+                    cubicTo(78f * sf, 66f * sf, 68f * sf, 73f * sf, 55f * sf, 73f * sf)
+                    lineTo(45f * sf, 73f * sf)
                     close()
                 }
                 drawPath(
                     path = innerCounterPath,
                     brush = Brush.verticalGradient(
                         colors = listOf(Color(0xFF041238), Color(0xFF082260)),
-                        startY = 36f * scaleFactor,
-                        endY = 73f * scaleFactor
+                        startY = 36f * sf,
+                        endY = 73f * sf
                     )
                 )
 
-                // --- Part B: Outer Curving Azure Loop of "D" ---
+                // Outer Curving Electric Azure Loop of "D"
                 val dLoopPath = Path().apply {
-                    moveTo(27f * scaleFactor, 24f * scaleFactor)
-                    cubicTo(
-                        27f * scaleFactor, 23f * scaleFactor,
-                        29f * scaleFactor, 22f * scaleFactor,
-                        32f * scaleFactor, 22f * scaleFactor
-                    )
-                    lineTo(56f * scaleFactor, 22f * scaleFactor)
-                    cubicTo(
-                        76f * scaleFactor, 22f * scaleFactor,
-                        90f * scaleFactor, 36f * scaleFactor,
-                        90f * scaleFactor, 55f * scaleFactor
-                    )
-                    cubicTo(
-                        90f * scaleFactor, 74f * scaleFactor,
-                        76f * scaleFactor, 86f * scaleFactor,
-                        56f * scaleFactor, 86f * scaleFactor
-                    )
-                    lineTo(45f * scaleFactor, 86f * scaleFactor)
-                    lineTo(45f * scaleFactor, 73f * scaleFactor)
-                    lineTo(55f * scaleFactor, 73f * scaleFactor)
-                    cubicTo(
-                        69f * scaleFactor, 73f * scaleFactor,
-                        78f * scaleFactor, 65f * scaleFactor,
-                        78f * scaleFactor, 55f * scaleFactor
-                    )
-                    cubicTo(
-                        78f * scaleFactor, 44f * scaleFactor,
-                        68f * scaleFactor, 35f * scaleFactor,
-                        55f * scaleFactor, 35f * scaleFactor
-                    )
-                    lineTo(38f * scaleFactor, 35f * scaleFactor)
-                    cubicTo(
-                        32f * scaleFactor, 35f * scaleFactor,
-                        27f * scaleFactor, 31f * scaleFactor,
-                        27f * scaleFactor, 24f * scaleFactor
-                    )
+                    moveTo(27f * sf, 24f * sf)
+                    cubicTo(27f * sf, 23f * sf, 29f * sf, 22f * sf, 32f * sf, 22f * sf)
+                    lineTo(56f * sf, 22f * sf)
+                    cubicTo(76f * sf, 22f * sf, 90f * sf, 36f * sf, 90f * sf, 55f * sf)
+                    cubicTo(90f * sf, 74f * sf, 76f * sf, 86f * sf, 56f * sf, 86f * sf)
+                    lineTo(45f * sf, 86f * sf)
+                    lineTo(45f * sf, 73f * sf)
+                    lineTo(55f * sf, 73f * sf)
+                    cubicTo(69f * sf, 73f * sf, 78f * sf, 65f * sf, 78f * sf, 55f * sf)
+                    cubicTo(78f * sf, 44f * sf, 68f * sf, 35f * sf, 55f * sf, 35f * sf)
+                    lineTo(38f * sf, 35f * sf)
+                    cubicTo(32f * sf, 35f * sf, 27f * sf, 31f * sf, 27f * sf, 24f * sf)
                     close()
                 }
                 drawPath(
                     path = dLoopPath,
                     brush = Brush.linearGradient(
-                        colors = listOf(
-                            Color(0xFF00E5FF),
-                            Color(0xFF0088FE),
-                            Color(0xFF0052EA)
-                        ),
-                        start = Offset(27f * scaleFactor, 22f * scaleFactor),
-                        end = Offset(90f * scaleFactor, 86f * scaleFactor)
+                        colors = listOf(Color(0xFF00E5FF), Color(0xFF0088FE), Color(0xFF0052EA)),
+                        start = Offset(27f * sf, 22f * sf),
+                        end = Offset(90f * sf, 86f * sf)
                     )
                 )
 
-                // --- Part C: Top Neon Cyan Gloss Arc Facet ---
+                // Top Neon Cyan Gloss Arc Facet
                 val topArcPath = Path().apply {
-                    moveTo(27f * scaleFactor, 24f * scaleFactor)
-                    cubicTo(
-                        27f * scaleFactor, 23f * scaleFactor,
-                        29f * scaleFactor, 22f * scaleFactor,
-                        32f * scaleFactor, 22f * scaleFactor
-                    )
-                    lineTo(56f * scaleFactor, 22f * scaleFactor)
-                    cubicTo(
-                        76f * scaleFactor, 22f * scaleFactor,
-                        89f * scaleFactor, 35f * scaleFactor,
-                        90f * scaleFactor, 50f * scaleFactor
-                    )
-                    cubicTo(
-                        85f * scaleFactor, 38f * scaleFactor,
-                        73f * scaleFactor, 31f * scaleFactor,
-                        56f * scaleFactor, 31f * scaleFactor
-                    )
-                    lineTo(35f * scaleFactor, 31f * scaleFactor)
-                    cubicTo(
-                        30f * scaleFactor, 31f * scaleFactor,
-                        27f * scaleFactor, 28f * scaleFactor,
-                        27f * scaleFactor, 24f * scaleFactor
-                    )
+                    moveTo(27f * sf, 24f * sf)
+                    cubicTo(27f * sf, 23f * sf, 29f * sf, 22f * sf, 32f * sf, 22f * sf)
+                    lineTo(56f * sf, 22f * sf)
+                    cubicTo(76f * sf, 22f * sf, 89f * sf, 35f * sf, 90f * sf, 50f * sf)
+                    cubicTo(85f * sf, 38f * sf, 73f * sf, 31f * sf, 56f * sf, 31f * sf)
+                    lineTo(35f * sf, 31f * sf)
+                    cubicTo(30f * sf, 31f * sf, 27f * sf, 28f * sf, 27f * sf, 24f * sf)
                     close()
                 }
                 drawPath(
                     path = topArcPath,
                     brush = Brush.horizontalGradient(
                         colors = listOf(Color(0xFF38E1FF), Color(0xFF00B4D8)),
-                        startX = 27f * scaleFactor,
-                        endX = 90f * scaleFactor
+                        startX = 27f * sf,
+                        endX = 90f * sf
                     )
                 )
 
-                // --- Part D: Left Folded Isometric Ribbon Stem ---
+                // Left Folded Isometric Ribbon Stem
                 val stemPath = Path().apply {
-                    moveTo(23f * scaleFactor, 54f * scaleFactor)
-                    cubicTo(
-                        23f * scaleFactor, 50f * scaleFactor,
-                        25f * scaleFactor, 47f * scaleFactor,
-                        28f * scaleFactor, 45f * scaleFactor
-                    )
-                    lineTo(45f * scaleFactor, 36f * scaleFactor)
-                    lineTo(45f * scaleFactor, 75f * scaleFactor)
-                    lineTo(23f * scaleFactor, 84f * scaleFactor)
+                    moveTo(23f * sf, 54f * sf)
+                    cubicTo(23f * sf, 50f * sf, 25f * sf, 47f * sf, 28f * sf, 45f * sf)
+                    lineTo(45f * sf, 36f * sf)
+                    lineTo(45f * sf, 75f * sf)
+                    lineTo(23f * sf, 84f * sf)
                     close()
                 }
                 drawPath(
                     path = stemPath,
                     brush = Brush.verticalGradient(
                         colors = listOf(Color(0xFF0077FE), Color(0xFF0050DE)),
-                        startY = 36f * scaleFactor,
-                        endY = 84f * scaleFactor
+                        startY = 36f * sf,
+                        endY = 84f * sf
                     )
                 )
 
-                // --- Part E: Front Illuminated Cyan Wing of the Stem ---
+                // Front Illuminated Cyan Wing of the Stem
                 val cyanWingPath = Path().apply {
-                    moveTo(23f * scaleFactor, 54f * scaleFactor)
-                    cubicTo(
-                        24f * scaleFactor, 51f * scaleFactor,
-                        26f * scaleFactor, 48f * scaleFactor,
-                        29f * scaleFactor, 46f * scaleFactor
-                    )
-                    lineTo(45f * scaleFactor, 36f * scaleFactor)
-                    lineTo(45f * scaleFactor, 64f * scaleFactor)
-                    lineTo(23f * scaleFactor, 80f * scaleFactor)
+                    moveTo(23f * sf, 54f * sf)
+                    cubicTo(24f * sf, 51f * sf, 26f * sf, 48f * sf, 29f * sf, 46f * sf)
+                    lineTo(45f * sf, 36f * sf)
+                    lineTo(45f * sf, 64f * sf)
+                    lineTo(23f * sf, 80f * sf)
                     close()
                 }
                 drawPath(
                     path = cyanWingPath,
                     brush = Brush.linearGradient(
                         colors = listOf(Color(0xFF00F0FF), Color(0xFF00A3FF)),
-                        start = Offset(23f * scaleFactor, 46f * scaleFactor),
-                        end = Offset(45f * scaleFactor, 64f * scaleFactor)
+                        start = Offset(23f * sf, 46f * sf),
+                        end = Offset(45f * sf, 64f * sf)
                     )
                 )
 
-                // --- Part F: Bottom 3D Crease Transition Facet ---
+                // Bottom 3D Crease Facet
                 val bottomCreasePath = Path().apply {
-                    moveTo(23f * scaleFactor, 84f * scaleFactor)
-                    lineTo(45f * scaleFactor, 73f * scaleFactor)
-                    lineTo(56f * scaleFactor, 73f * scaleFactor)
-                    lineTo(45f * scaleFactor, 86f * scaleFactor)
-                    lineTo(23f * scaleFactor, 84f * scaleFactor)
+                    moveTo(23f * sf, 84f * sf)
+                    lineTo(45f * sf, 73f * sf)
+                    lineTo(56f * sf, 73f * sf)
+                    lineTo(45f * sf, 86f * sf)
                     close()
                 }
                 drawPath(
                     path = bottomCreasePath,
                     brush = Brush.horizontalGradient(
                         colors = listOf(Color(0xFF0038A8), Color(0xFF0055DD)),
-                        startX = 23f * scaleFactor,
-                        endX = 56f * scaleFactor
+                        startX = 23f * sf,
+                        endX = 56f * sf
                     )
                 )
 
-                // --- Part G: Specular Gloss Highlight on Top Arc ---
+                // Specular Gloss Highlight on Top Arc
                 val specPath = Path().apply {
-                    moveTo(38f * scaleFactor, 23.5f * scaleFactor)
-                    lineTo(56f * scaleFactor, 23.5f * scaleFactor)
-                    cubicTo(
-                        73f * scaleFactor, 23.5f * scaleFactor,
-                        85f * scaleFactor, 34f * scaleFactor,
-                        88f * scaleFactor, 48f * scaleFactor
-                    )
+                    moveTo(38f * sf, 23.5f * sf)
+                    lineTo(56f * sf, 23.5f * sf)
+                    cubicTo(73f * sf, 23.5f * sf, 85f * sf, 34f * sf, 88f * sf, 48f * sf)
                 }
                 drawPath(
                     path = specPath,
                     color = Color.White.copy(alpha = 0.85f),
                     style = Stroke(
-                        width = canvasWidth * 0.015f,
+                        width = (w * 0.014f).coerceAtLeast(1f),
                         cap = StrokeCap.Round,
                         join = StrokeJoin.Round
                     )
                 )
 
-                // 5. Twinkling Diamond Star Flare at the Apex
-                val starCenterX = 78f * scaleFactor
-                val starCenterY = 28f * scaleFactor
-                val baseStarRadius = canvasWidth * 0.045f * starScale
+                // Apex Diamond Star Flare
+                val starCenter = Offset(78f * sf, 28f * sf)
+                val starScale = 0.9f + 0.2f * sin(orbitPhase * 2f * PI).toFloat()
+                drawStar(
+                    center = starCenter,
+                    radius = w * 0.042f * starScale,
+                    color = Color.White
+                )
+            }
 
-                rotate(starRotation, pivot = Offset(starCenterX, starCenterY)) {
-                    drawStar(
-                        center = Offset(starCenterX, starCenterY),
-                        radius = baseStarRadius,
-                        color = Color.White
+            // 3B. Front half of the orbital track + Left-to-Right Comet Orb (in front of "D")
+            rotate(degrees = -18f, pivot = center) {
+                drawOrbitArcTrack(
+                    center = center,
+                    rx = rx,
+                    ry = ry,
+                    startAngleRad = PI,
+                    endAngleRad = 0.0,
+                    color = Color(0xFF00F0FF).copy(alpha = 0.55f),
+                    strokeWidth = (w * 0.022f).coerceAtLeast(1.2f)
+                )
+                if (isFrontPass) {
+                    drawOrbitComet(
+                        center = center,
+                        rx = rx,
+                        ry = ry,
+                        theta = theta,
+                        width = w,
+                        alphaMultiplier = 1f
                     )
                 }
-                drawCircle(
-                    color = Color(0xFFD8F6FF),
-                    radius = canvasWidth * 0.018f,
-                    center = Offset(starCenterX, starCenterY)
-                )
             }
         }
     }
+}
+
+private fun DrawScope.drawOrbitArcTrack(
+    center: Offset,
+    rx: Float,
+    ry: Float,
+    startAngleRad: Double,
+    endAngleRad: Double,
+    color: Color,
+    strokeWidth: Float
+) {
+    val steps = 20
+    val path = Path()
+    for (i in 0..steps) {
+        val t = i.toDouble() / steps
+        val angle = startAngleRad + (endAngleRad - startAngleRad) * t
+        val x = center.x + (rx * cos(angle)).toFloat()
+        val y = center.y + (ry * sin(angle)).toFloat()
+        if (i == 0) path.moveTo(x, y) else path.lineTo(x, y)
+    }
+    drawPath(
+        path = path,
+        color = color,
+        style = Stroke(width = strokeWidth, cap = StrokeCap.Round)
+    )
+}
+
+private fun DrawScope.drawOrbitComet(
+    center: Offset,
+    rx: Float,
+    ry: Float,
+    theta: Double,
+    width: Float,
+    alphaMultiplier: Float
+) {
+    // Draw glowing trailing tail behind the comet (trailing toward the left)
+    val tailSteps = 8
+    for (i in 1..tailSteps) {
+        val trailAngle = theta + (i * 0.09) // Behind the left-to-right motion
+        val tx = center.x + (rx * cos(trailAngle)).toFloat()
+        val ty = center.y + (ry * sin(trailAngle)).toFloat()
+        val fade = (1f - (i.toFloat() / (tailSteps + 1))) * 0.7f * alphaMultiplier
+        drawCircle(
+            color = Color(0xFF00F0FF).copy(alpha = fade),
+            radius = (width * 0.026f * (1f - i * 0.08f)).coerceAtLeast(1f),
+            center = Offset(tx, ty)
+        )
+    }
+
+    val px = center.x + (rx * cos(theta)).toFloat()
+    val py = center.y + (ry * sin(theta)).toFloat()
+
+    // Outer cyan glow halo
+    drawCircle(
+        brush = Brush.radialGradient(
+            colors = listOf(
+                Color(0xFF00F0FF).copy(alpha = 0.85f * alphaMultiplier),
+                Color.Transparent
+            ),
+            center = Offset(px, py),
+            radius = width * 0.08f
+        ),
+        radius = width * 0.08f,
+        center = Offset(px, py)
+    )
+    // Bright white-cyan core
+    drawCircle(
+        color = Color.White.copy(alpha = alphaMultiplier),
+        radius = (width * 0.026f).coerceAtLeast(1.5f),
+        center = Offset(px, py)
+    )
 }
 
 /**
@@ -497,9 +462,6 @@ fun AnimatedNexDayIcon(
     )
 }
 
-/**
- * Draws an 8-pointed luxury diamond star
- */
 private fun DrawScope.drawStar(
     center: Offset,
     radius: Float,

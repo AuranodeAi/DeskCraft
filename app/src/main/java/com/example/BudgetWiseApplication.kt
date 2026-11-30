@@ -33,7 +33,7 @@ class BudgetWiseApplication : Application() {
 
     private fun createNotificationChannels() {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-            val channel = NotificationChannel(
+            val taskChannel = NotificationChannel(
                 CHANNEL_TASKS,
                 "DeskCraft Task Reminders",
                 NotificationManager.IMPORTANCE_HIGH
@@ -43,12 +43,24 @@ class BudgetWiseApplication : Application() {
                 vibrationPattern = longArrayOf(0, 300, 200, 300)
             }
 
+            val budgetChannel = NotificationChannel(
+                CHANNEL_BUDGET,
+                "DeskCraft Budget Alerts",
+                NotificationManager.IMPORTANCE_HIGH
+            ).apply {
+                description = "Budget milestones (50%, 75%, 90%, 100%), category limits, overspending alerts, and monthly summaries"
+                enableVibration(true)
+                vibrationPattern = longArrayOf(0, 250, 150, 250)
+            }
+
             val notificationManager = getSystemService(NotificationManager::class.java)
-            notificationManager?.createNotificationChannel(channel)
+            notificationManager?.createNotificationChannel(taskChannel)
+            notificationManager?.createNotificationChannel(budgetChannel)
         }
     }
 
     companion object {
         const val CHANNEL_TASKS = "budgetwise_tasks_channel"
+        const val CHANNEL_BUDGET = "deskcraft_budget_channel"
     }
 }

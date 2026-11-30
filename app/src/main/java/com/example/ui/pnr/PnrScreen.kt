@@ -84,6 +84,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.data.model.PnrRecord
+import com.example.ui.components.VoiceInputIconButton
 import com.example.ui.theme.ChampagneGold
 import com.example.ui.theme.ChampagneGoldLight
 import com.example.ui.theme.CrimsonLight
@@ -246,9 +247,19 @@ fun PnrScreen(
                                 Icon(Icons.Default.Train, contentDescription = null, tint = ChampagneGold)
                             },
                             trailingIcon = {
-                                if (inputPnr.isNotBlank()) {
-                                    IconButton(onClick = { inputPnr = "" }) {
-                                        Icon(Icons.Default.Close, contentDescription = "Clear", tint = Color.White)
+                                Row(verticalAlignment = Alignment.CenterVertically) {
+                                    VoiceInputIconButton(
+                                        prompt = "Speak 10-digit PNR number",
+                                        onResult = { digits ->
+                                            inputPnr = digits.filter { it.isDigit() }.take(10)
+                                        },
+                                        numericOnly = true,
+                                        testTagName = "pnr_number_voice_button"
+                                    )
+                                    if (inputPnr.isNotBlank()) {
+                                        IconButton(onClick = { inputPnr = "" }) {
+                                            Icon(Icons.Default.Close, contentDescription = "Clear", tint = Color.White)
+                                        }
                                     }
                                 }
                             },
@@ -395,9 +406,16 @@ fun PnrScreen(
                             Icon(Icons.Default.Search, contentDescription = null, tint = ChampagneGoldLight)
                         },
                         trailingIcon = {
-                            if (searchFilter.isNotBlank()) {
-                                IconButton(onClick = { viewModel.setSearchFilter("") }) {
-                                    Icon(Icons.Default.Close, contentDescription = "Clear", tint = Color.White)
+                            Row(verticalAlignment = Alignment.CenterVertically) {
+                                VoiceInputIconButton(
+                                    prompt = "Speak PNR, train, or station to filter",
+                                    onResult = { viewModel.setSearchFilter(it) },
+                                    testTagName = "pnr_search_voice_button"
+                                )
+                                if (searchFilter.isNotBlank()) {
+                                    IconButton(onClick = { viewModel.setSearchFilter("") }) {
+                                        Icon(Icons.Default.Close, contentDescription = "Clear", tint = Color.White)
+                                    }
                                 }
                             }
                         },

@@ -51,6 +51,7 @@ import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import com.example.data.model.DefaultTemplateItem
 import com.example.ui.components.CurrencyFormatter
+import com.example.ui.components.VoiceInputIconButton
 import com.example.ui.theme.ChampagneGold
 import com.example.ui.theme.NavyDark
 import com.example.ui.theme.NavyPrimary
@@ -139,6 +140,13 @@ fun TemplateEditorDialog(
                                 onValueChange = { newName = it },
                                 label = { Text("Item Name") },
                                 singleLine = true,
+                                trailingIcon = {
+                                    VoiceInputIconButton(
+                                        prompt = "Speak template item name",
+                                        onResult = { newName = it },
+                                        testTagName = "template_item_name_voice_button"
+                                    )
+                                },
                                 modifier = Modifier.fillMaxWidth(),
                                 colors = OutlinedTextFieldDefaults.colors(
                                     focusedBorderColor = ChampagneGold
@@ -151,6 +159,13 @@ fun TemplateEditorDialog(
                                     onValueChange = { newCategory = it },
                                     label = { Text("Category") },
                                     singleLine = true,
+                                    trailingIcon = {
+                                        VoiceInputIconButton(
+                                            prompt = "Speak category name",
+                                            onResult = { newCategory = it },
+                                            testTagName = "template_category_voice_button"
+                                        )
+                                    },
                                     modifier = Modifier.weight(1f),
                                     colors = OutlinedTextFieldDefaults.colors(
                                         focusedBorderColor = ChampagneGold
@@ -162,6 +177,14 @@ fun TemplateEditorDialog(
                                     onValueChange = { newAmount = it },
                                     label = { Text("Amount ($currencySymbol)") },
                                     singleLine = true,
+                                    trailingIcon = {
+                                        VoiceInputIconButton(
+                                            prompt = "Speak default amount",
+                                            onResult = { newAmount = it },
+                                            numericOnly = true,
+                                            testTagName = "template_amount_voice_button"
+                                        )
+                                    },
                                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
                                     modifier = Modifier.weight(1f),
                                     colors = OutlinedTextFieldDefaults.colors(

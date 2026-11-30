@@ -11,6 +11,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Alarm
 import androidx.compose.material3.AlertDialog
@@ -37,6 +38,8 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.example.data.model.TaskItem
+import com.example.ui.components.DatePickerField
+import com.example.ui.components.VoiceInputIconButton
 import com.example.ui.theme.ChampagneGold
 import com.example.ui.theme.NavyDark
 import java.text.SimpleDateFormat
@@ -92,12 +95,23 @@ fun AddTaskDialog(
             )
         },
         text = {
-            Column(modifier = Modifier.fillMaxWidth()) {
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .verticalScroll(rememberScrollState())
+            ) {
                 OutlinedTextField(
                     value = title,
                     onValueChange = { title = it },
                     label = { Text("Task Title (e.g. Pay Electricity Bill)") },
                     singleLine = true,
+                    trailingIcon = {
+                        VoiceInputIconButton(
+                            prompt = "Speak task title",
+                            onResult = { title = it },
+                            testTagName = "task_title_voice_button"
+                        )
+                    },
                     modifier = Modifier
                         .fillMaxWidth()
                         .testTag("task_title_input"),
@@ -114,6 +128,15 @@ fun AddTaskDialog(
                     onValueChange = { notes = it },
                     label = { Text("Notes / Account Details (Optional)") },
                     maxLines = 3,
+                    trailingIcon = {
+                        VoiceInputIconButton(
+                            prompt = "Speak task notes",
+                            onResult = { spoken ->
+                                notes = if (notes.isBlank()) spoken else "$notes $spoken"
+                            },
+                            testTagName = "task_notes_voice_button"
+                        )
+                    },
                     modifier = Modifier.fillMaxWidth(),
                     colors = OutlinedTextFieldDefaults.colors(
                         focusedBorderColor = ChampagneGold,
@@ -123,9 +146,9 @@ fun AddTaskDialog(
 
                 Spacer(modifier = Modifier.height(12.dp))
 
-                // Date row
+                // Date row with quick shortcuts + Calendar DatePickerField
                 Text(
-                    text = "Due Date (YYYY-MM-DD)",
+                    text = "Due Date",
                     style = MaterialTheme.typography.labelMedium,
                     fontWeight = FontWeight.SemiBold
                 )
@@ -149,15 +172,12 @@ fun AddTaskDialog(
                         )
                     }
                 }
-                Spacer(modifier = Modifier.height(4.dp))
-                OutlinedTextField(
-                    value = dueDate,
-                    onValueChange = { dueDate = it },
-                    singleLine = true,
-                    modifier = Modifier.fillMaxWidth(),
-                    colors = OutlinedTextFieldDefaults.colors(
-                        focusedBorderColor = ChampagneGold
-                    )
+                Spacer(modifier = Modifier.height(6.dp))
+                DatePickerField(
+                    label = "Select Due Date (YYYY-MM-DD)",
+                    dateIso = dueDate,
+                    onDateSelected = { dueDate = it },
+                    testTagName = "task_due_date_picker"
                 )
 
                 Spacer(modifier = Modifier.height(12.dp))

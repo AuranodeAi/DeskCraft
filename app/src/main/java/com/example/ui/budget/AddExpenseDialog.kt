@@ -35,6 +35,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import com.example.data.model.ExpenseItem
+import com.example.ui.components.VoiceInputIconButton
 import com.example.ui.theme.ChampagneGold
 import com.example.ui.theme.EmeraldPaid
 import com.example.ui.theme.NavyDark
@@ -71,6 +72,13 @@ fun AddExpenseDialog(
                     onValueChange = { name = it },
                     label = { Text("Expense Title (e.g. RENT (UPI))") },
                     singleLine = true,
+                    trailingIcon = {
+                        VoiceInputIconButton(
+                            prompt = "Speak expense title",
+                            onResult = { name = it },
+                            testTagName = "expense_name_voice_button"
+                        )
+                    },
                     modifier = Modifier
                         .fillMaxWidth()
                         .testTag("expense_name_input"),
@@ -87,6 +95,14 @@ fun AddExpenseDialog(
                     onValueChange = { amountText = it },
                     label = { Text("Amount ($currencySymbol)") },
                     singleLine = true,
+                    trailingIcon = {
+                        VoiceInputIconButton(
+                            prompt = "Speak expense amount",
+                            onResult = { amountText = it },
+                            numericOnly = true,
+                            testTagName = "expense_amount_voice_button"
+                        )
+                    },
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
                     modifier = Modifier
                         .fillMaxWidth()
@@ -157,6 +173,15 @@ fun AddExpenseDialog(
                     onValueChange = { notes = it },
                     label = { Text("Notes / UPI Ref / Account (Optional)") },
                     maxLines = 2,
+                    trailingIcon = {
+                        VoiceInputIconButton(
+                            prompt = "Speak expense notes",
+                            onResult = { spoken ->
+                                notes = if (notes.isBlank()) spoken else "$notes $spoken"
+                            },
+                            testTagName = "expense_notes_voice_button"
+                        )
+                    },
                     modifier = Modifier.fillMaxWidth(),
                     colors = OutlinedTextFieldDefaults.colors(
                         focusedBorderColor = ChampagneGold,

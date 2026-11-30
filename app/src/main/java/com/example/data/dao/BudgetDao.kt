@@ -39,6 +39,9 @@ interface BudgetDao {
     @Query("SELECT * FROM expense_items WHERE sheetId = :sheetId ORDER BY category ASC, id ASC")
     fun getExpensesForSheet(sheetId: Long): Flow<List<ExpenseItem>>
 
+    @Query("SELECT * FROM expense_items WHERE sheetId = :sheetId ORDER BY category ASC, id ASC")
+    suspend fun getExpensesForSheetSync(sheetId: Long): List<ExpenseItem>
+
     @Query("SELECT * FROM expense_items")
     fun getAllExpenses(): Flow<List<ExpenseItem>>
 

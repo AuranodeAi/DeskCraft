@@ -34,6 +34,8 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import com.example.data.model.InvestmentItem
+import com.example.ui.components.DatePickerField
+import com.example.ui.components.VoiceInputIconButton
 import com.example.ui.theme.ChampagneGold
 import com.example.ui.theme.NavyDark
 import java.text.SimpleDateFormat
@@ -154,6 +156,13 @@ fun AddInvestmentDialog(
                     onValueChange = { name = it },
                     label = { Text("Asset / Scheme Name (e.g. HDFC Bank FD)") },
                     singleLine = true,
+                    trailingIcon = {
+                        VoiceInputIconButton(
+                            prompt = "Speak investment name",
+                            onResult = { name = it },
+                            testTagName = "investment_name_voice_button"
+                        )
+                    },
                     modifier = Modifier
                         .fillMaxWidth()
                         .testTag("investment_name_input"),
@@ -173,6 +182,13 @@ fun AddInvestmentDialog(
                         label = { Text("Platform / Broker") },
                         placeholder = { Text("e.g. Zerodha, Groww") },
                         singleLine = true,
+                        trailingIcon = {
+                            VoiceInputIconButton(
+                                prompt = "Speak platform or broker",
+                                onResult = { platform = it },
+                                testTagName = "investment_platform_voice_button"
+                            )
+                        },
                         modifier = Modifier
                             .weight(1f)
                             .testTag("investment_platform_input"),
@@ -208,6 +224,14 @@ fun AddInvestmentDialog(
                     onValueChange = { amountText = it },
                     label = { Text("Invested Amount ($currencySymbol)") },
                     singleLine = true,
+                    trailingIcon = {
+                        VoiceInputIconButton(
+                            prompt = "Speak invested amount",
+                            onResult = { amountText = it },
+                            numericOnly = true,
+                            testTagName = "investment_amount_voice_button"
+                        )
+                    },
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
                     modifier = Modifier
                         .fillMaxWidth()
@@ -227,6 +251,13 @@ fun AddInvestmentDialog(
                     label = { Text("Nominee Name") },
                     placeholder = { Text("e.g. Priya Sharma (Spouse)") },
                     singleLine = true,
+                    trailingIcon = {
+                        VoiceInputIconButton(
+                            prompt = "Speak nominee name",
+                            onResult = { nomineeName = it },
+                            testTagName = "investment_nominee_voice_button"
+                        )
+                    },
                     modifier = Modifier
                         .fillMaxWidth()
                         .testTag("investment_nominee_input"),
@@ -238,21 +269,17 @@ fun AddInvestmentDialog(
 
                 Spacer(modifier = Modifier.height(12.dp))
 
-                // 6. Created Date
-                OutlinedTextField(
-                    value = createdDate,
-                    onValueChange = { createdDate = it },
-                    label = { Text("Created Date (YYYY-MM-DD)") },
-                    singleLine = true,
-                    modifier = Modifier.fillMaxWidth(),
-                    colors = OutlinedTextFieldDefaults.colors(
-                        focusedBorderColor = ChampagneGold
-                    )
+                // 6. Created Date (Calendar Picker)
+                DatePickerField(
+                    label = "Created Date (YYYY-MM-DD)",
+                    dateIso = createdDate,
+                    onDateSelected = { createdDate = it },
+                    testTagName = "investment_created_date_picker"
                 )
 
                 Spacer(modifier = Modifier.height(10.dp))
 
-                // 7. Maturity / Due Date
+                // 7. Maturity / Due Date (Quick chips + Calendar Picker)
                 Text(
                     text = "Maturity / Due Date",
                     style = MaterialTheme.typography.labelMedium,
@@ -278,15 +305,12 @@ fun AddInvestmentDialog(
                         )
                     }
                 }
-                Spacer(modifier = Modifier.height(4.dp))
-                OutlinedTextField(
-                    value = dueDate,
-                    onValueChange = { dueDate = it },
-                    singleLine = true,
-                    modifier = Modifier.fillMaxWidth(),
-                    colors = OutlinedTextFieldDefaults.colors(
-                        focusedBorderColor = ChampagneGold
-                    )
+                Spacer(modifier = Modifier.height(6.dp))
+                DatePickerField(
+                    label = "Select Maturity / Due Date (YYYY-MM-DD)",
+                    dateIso = dueDate,
+                    onDateSelected = { dueDate = it },
+                    testTagName = "investment_due_date_picker"
                 )
 
                 Spacer(modifier = Modifier.height(10.dp))
@@ -298,6 +322,15 @@ fun AddInvestmentDialog(
                     label = { Text("Description / Returns (Optional)") },
                     placeholder = { Text("e.g. 7.5% annual interest compounding") },
                     maxLines = 2,
+                    trailingIcon = {
+                        VoiceInputIconButton(
+                            prompt = "Speak investment description",
+                            onResult = { spoken ->
+                                description = if (description.isBlank()) spoken else "$description $spoken"
+                            },
+                            testTagName = "investment_description_voice_button"
+                        )
+                    },
                     modifier = Modifier.fillMaxWidth(),
                     colors = OutlinedTextFieldDefaults.colors(
                         focusedBorderColor = ChampagneGold,
@@ -313,6 +346,15 @@ fun AddInvestmentDialog(
                     label = { Text("Notes / Special Instructions (Optional)") },
                     placeholder = { Text("e.g. Principal will auto-credit to bank account") },
                     maxLines = 2,
+                    trailingIcon = {
+                        VoiceInputIconButton(
+                            prompt = "Speak investment notes",
+                            onResult = { spoken ->
+                                notes = if (notes.isBlank()) spoken else "$notes $spoken"
+                            },
+                            testTagName = "investment_notes_voice_button"
+                        )
+                    },
                     modifier = Modifier
                         .fillMaxWidth()
                         .testTag("investment_notes_input"),
