@@ -1,15 +1,31 @@
-name: Build FinPilot APK
+
+name: Build DeskCraft APK
 
 on:
   push:
-    branches: [ "main", "master" ]
+    branches:
+      - main
+      - master
+
   pull_request:
-    branches: [ "main", "master" ]
+    branches:
+      - main
+      - master
+
   workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: deskcraft-apk-${{ github.ref }}
+  cancel-in-progress: true
 
 jobs:
   build:
+    name: Build Android APK
     runs-on: ubuntu-latest
+    timeout-minutes: 30
 
     steps:
       - name: Checkout Repository
@@ -22,23 +38,27 @@ jobs:
           distribution: 'temurin'
 
       - name: Setup Gradle
-        uses: gradle/actions/setup-gradle@v3
-        with:
-          gradle-version: '9.3.1'
+        uses: gradle/actions/setup-gradle@v4
 
-      - name: Generate debug keystore if missing
+      - name: Grant Execute Permission
+        run: chmod +x gradlew
+
+      - name: Build DeskCraft Debug APK
+        run: ./gradlew --no-daemon assembleDebug
+
+      - name: Verify APK
         run: |
-          if [ ! -f debug.keystore ]; then
-            keytool -genkey -v -keystore debug.keystore -alias androiddebugkey -keyalg RSA -keysize 2048 -validity 10000 -storepass android -keypass android -dname "CN=Android Debug,O=Android,C=US"
+          APK_PATH="app/build/outputs/apk/debug/app-debug.apk"
+
+          if [ ! -f "$APK_PATH" ]; then
+            echo "APK generation failed!"
+            exit 1
           fi
 
-      - name: Build Debug APK
-        env:
-          JAVA_TOOL_OPTIONS: "-Djava.awt.headless=true"
-        run: gradle assembleDebug
-
-      - name: Upload Debug APK Artifact
+      - name: Upload DeskCraft APK
         uses: actions/upload-artifact@v4
         with:
-          name: FinPilot-app-debug
+          name: DeskCraft
           path: app/build/outputs/apk/debug/app-debug.apk
+          if-no-files-found: error
+          retention-days: 30
