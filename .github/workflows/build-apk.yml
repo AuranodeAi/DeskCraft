@@ -43,6 +43,20 @@ jobs:
       - name: Grant Execute Permission
         run: chmod +x gradlew
 
+      - name: Generate Debug Keystore
+        run: |
+          if [ ! -f debug.keystore ]; then
+            keytool -genkeypair -v \
+              -keystore debug.keystore \
+              -alias androiddebugkey \
+              -keyalg RSA \
+              -keysize 2048 \
+              -validity 10000 \
+              -storepass android \
+              -keypass android \
+              -dname "CN=Android Debug,O=Android,C=US"
+          fi
+
       - name: Build DeskCraft Debug APK
         run: ./gradlew --no-daemon assembleDebug
 
@@ -54,6 +68,8 @@ jobs:
             echo "APK generation failed!"
             exit 1
           fi
+
+          ls -lh "$APK_PATH"
 
       - name: Upload DeskCraft APK
         uses: actions/upload-artifact@v4
